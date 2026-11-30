@@ -7,6 +7,7 @@ import '../core/utils/responsive.dart';
 import '../models/profile.dart';
 import '../services/auth_service.dart';
 import '../services/directory_service.dart';
+import '../services/feed_service.dart';
 import '../services/profile_service.dart';
 import '../services/theme_service.dart';
 import 'directory/directory_screen.dart';
@@ -51,8 +52,21 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
     super.initState();
     _currentIndex = widget.initialIndex;
     _tabHistory.add(_currentIndex);
+    DirectoryService.connectionsVersion.addListener(_onConnectionsChanged);
     _checkPendingRequests();
     _loadProfile();
+  }
+
+  @override
+  void dispose() {
+    DirectoryService.connectionsVersion.removeListener(_onConnectionsChanged);
+    super.dispose();
+  }
+
+  void _onConnectionsChanged() {
+    if (mounted) {
+      _checkPendingRequests();
+    }
   }
 
   Future<void> _checkPendingRequests() async {
@@ -185,6 +199,7 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
   Future<void> _openCreatePost() async {
     final created = await CreatePostDialog.show(context);
     if (created == true) {
+      FeedService.notifyFeedChanged();
       _navigateToIndex(0);
     }
   }

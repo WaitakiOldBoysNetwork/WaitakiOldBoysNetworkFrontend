@@ -47,6 +47,7 @@ class _PostCardState extends State<PostCard> {
   bool _showInlineComments = false;
   bool _isLoadingComments = false;
   bool _isSubmittingComment = false;
+  String? _commentError;
   List<PostComment> _comments = [];
   Profile? _currentProfile;
 
@@ -56,6 +57,7 @@ class _PostCardState extends State<PostCard> {
     _isLiked = widget.post.isLikedByMe;
     _likesCount = widget.post.likesCount;
     _commentsCount = widget.post.commentsCount;
+    _commentController.addListener(_handleCommentDraftChanged);
   }
 
   @override
@@ -73,8 +75,15 @@ class _PostCardState extends State<PostCard> {
 
   @override
   void dispose() {
+    _commentController.removeListener(_handleCommentDraftChanged);
     _commentController.dispose();
     super.dispose();
+  }
+
+  void _handleCommentDraftChanged() {
+    if (_commentError != null && _commentController.text.trim().isNotEmpty) {
+      setState(() => _commentError = null);
+    }
   }
 
   Future<void> _handleToggleLike() async {
@@ -150,9 +159,15 @@ class _PostCardState extends State<PostCard> {
 
   Future<void> _handleSubmitComment() async {
     final text = _commentController.text.trim();
-    if (text.isEmpty) return;
+    if (text.isEmpty) {
+      setState(() => _commentError = 'Please enter a comment before posting.');
+      return;
+    }
 
-    setState(() => _isSubmittingComment = true);
+    setState(() {
+      _isSubmittingComment = true;
+      _commentError = null;
+    });
     try {
       final newComment = await _feedService.addComment(
         postId: widget.post.id,
@@ -169,7 +184,9 @@ class _PostCardState extends State<PostCard> {
       }
     } catch (e) {
       if (mounted) {
-        SnackbarHelper.showError(context, 'Failed to post comment: $e');
+        setState(() {
+          _commentError = 'Could not post comment. Please try again.';
+        });
       }
     } finally {
       if (mounted) setState(() => _isSubmittingComment = false);
@@ -349,31 +366,34 @@ class _PostCardState extends State<PostCard> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
-                            Flexible(
-                              child: Text(
-                                author?.fullName ?? 'Waitakian Old Boy',
-                                style: TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.heading(context),
-                                ),
-                                overflow: TextOverflow.ellipsis,
+                            Text(
+                              author?.fullName ?? 'Waitakian Old Boy',
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.heading(context),
                               ),
+                              maxLines: isMobile ? 2 : 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
-                            if (author?.gradYear != null) ...[
-                              const SizedBox(width: 8),
+                            if (author?.gradYear != null)
                               Container(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 6,
                                   vertical: 2,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: AppColors.goldAccent.withValues(alpha: 0.18),
+                                  color: AppColors.goldAccent
+                                      .withValues(alpha: 0.18),
                                   borderRadius: BorderRadius.circular(6),
                                   border: Border.all(
-                                    color: AppColors.goldAccent.withValues(alpha: 0.5),
+                                    color: AppColors.goldAccent
+                                        .withValues(alpha: 0.5),
                                     width: 0.8,
                                   ),
                                 ),
@@ -388,7 +408,6 @@ class _PostCardState extends State<PostCard> {
                                   ),
                                 ),
                               ),
-                            ],
                           ],
                         ),
                         if (author?.headline != null &&
@@ -400,7 +419,7 @@ class _PostCardState extends State<PostCard> {
                               fontSize: 12.5,
                               color: AppColors.subtext(context),
                             ),
-                            maxLines: 1,
+                            maxLines: isMobile ? 2 : 1,
                             overflow: TextOverflow.ellipsis,
                           ),
                         ],
@@ -771,6 +790,24 @@ class _PostCardState extends State<PostCard> {
                       ),
                     ],
                   ),
+
+                  if (_commentError != null) ...[
+                    const SizedBox(height: 6),
+                    Padding(
+                      padding: const EdgeInsets.only(left: 44),
+                      child: Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          _commentError!,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: AppColors.danger(context),
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
 
                   const SizedBox(height: 12),
 

@@ -163,7 +163,14 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
           'Old Boys Directory',
           style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
         ),
-        actions: widget.appBarActions,
+        actions: [
+          IconButton(
+            onPressed: _isLoading ? null : _loadDirectory,
+            icon: const Icon(Icons.refresh),
+            tooltip: 'Refresh directory',
+          ),
+          ...?widget.appBarActions,
+        ],
       ),
       body: Center(
         child: ConstrainedBox(

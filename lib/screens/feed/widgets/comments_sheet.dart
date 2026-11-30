@@ -27,17 +27,26 @@ class _CommentsSheetState extends State<CommentsSheet> {
   List<PostComment> _comments = [];
   bool _isLoading = true;
   bool _isSending = false;
+  String? _commentError;
 
   @override
   void initState() {
     super.initState();
+    _commentController.addListener(_handleCommentDraftChanged);
     _loadComments();
   }
 
   @override
   void dispose() {
+    _commentController.removeListener(_handleCommentDraftChanged);
     _commentController.dispose();
     super.dispose();
+  }
+
+  void _handleCommentDraftChanged() {
+    if (_commentError != null && _commentController.text.trim().isNotEmpty) {
+      setState(() => _commentError = null);
+    }
   }
 
   Future<void> _loadComments() async {
@@ -58,23 +67,32 @@ class _CommentsSheetState extends State<CommentsSheet> {
 
   Future<void> _handleSendComment() async {
     final text = _commentController.text.trim();
-    if (text.isEmpty) return;
+    if (text.isEmpty) {
+      setState(() => _commentError = 'Please enter a comment before posting.');
+      return;
+    }
 
-    setState(() => _isSending = true);
-    _commentController.clear();
+    setState(() {
+      _isSending = true;
+      _commentError = null;
+    });
 
     try {
       final newComment = await _feedService.addComment(
         postId: widget.postId,
         content: text,
       );
+      _commentController.clear();
+      if (!mounted) return;
       setState(() {
         _comments.add(newComment);
       });
       widget.onCommentAdded();
     } catch (e) {
       if (mounted) {
-        SnackbarHelper.showError(context, 'Failed to post comment: $e');
+        setState(() {
+          _commentError = 'Could not post comment. Please try again.';
+        });
       }
     } finally {
       if (mounted) setState(() => _isSending = false);
@@ -267,45 +285,70 @@ class _CommentsSheetState extends State<CommentsSheet> {
                 color: AppColors.card(context),
                 border: Border(top: BorderSide(color: AppColors.line(context))),
               ),
-              child: Row(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _commentController,
-                      minLines: 1,
-                      maxLines: 4,
-                      textCapitalization: TextCapitalization.sentences,
-                      decoration: InputDecoration(
-                        hintText: 'Add a thought...',
-                        isDense: true,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 10,
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(20),
-                          borderSide: BorderSide(color: AppColors.line(context)),
+                  if (_commentError != null) ...[
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 6),
+                      child: Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          _commentError!,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: AppColors.danger(context),
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  IconButton.filled(
-                    onPressed: _isSending ? null : _handleSendComment,
-                    icon: _isSending
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
+                  ],
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _commentController,
+                          minLines: 1,
+                          maxLines: 4,
+                          textCapitalization: TextCapitalization.sentences,
+                          decoration: InputDecoration(
+                            hintText: 'Add a thought...',
+                            isDense: true,
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 10,
                             ),
-                          )
-                        : const Icon(Icons.arrow_upward_rounded, size: 20),
-                    style: IconButton.styleFrom(
-                      backgroundColor: AppColors.navyPrimary,
-                      foregroundColor: Colors.white,
-                    ),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(20),
+                              borderSide: BorderSide(
+                                color: AppColors.line(context),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      IconButton.filled(
+                        onPressed: _isSending ? null : _handleSendComment,
+                        tooltip: 'Post comment',
+                        icon: _isSending
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Icon(Icons.arrow_upward_rounded, size: 20),
+                        style: IconButton.styleFrom(
+                          backgroundColor: AppColors.navyPrimary,
+                          foregroundColor: Colors.white,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),

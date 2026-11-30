@@ -7,6 +7,23 @@ import 'supabase_service.dart';
 class DirectoryService {
   SupabaseClient get _client => SupabaseService.client;
 
+  /// Broadcasts connection state changes so badge counts and feed cards stay in sync.
+  static final ValueNotifier<int> connectionsVersion = ValueNotifier<int>(0);
+
+  static void notifyConnectionsChanged() {
+    connectionsVersion.value++;
+  }
+
+  static bool isDuplicateConnectionError(Object error) {
+    if (error is PostgrestException && error.code == '23505') {
+      return true;
+    }
+    final msg = error.toString().toLowerCase();
+    return msg.contains('23505') ||
+        msg.contains('duplicate key') ||
+        msg.contains('unique constraint');
+  }
+
   // In-memory cache for connections to avoid multiple roundtrips per screen navigation
   static Map<String, Connection>? _cachedConnections;
   static String? _cachedUserId;
@@ -17,6 +34,7 @@ class DirectoryService {
     _cachedConnections = null;
     _cachedUserId = null;
     _connectionsTimestamp = null;
+    notifyConnectionsChanged();
   }
 
   @visibleForTesting

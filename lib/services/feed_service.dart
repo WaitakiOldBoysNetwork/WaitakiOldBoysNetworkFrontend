@@ -9,6 +9,14 @@ import 'supabase_service.dart';
 class FeedService {
   SupabaseClient get _client => SupabaseService.client;
 
+  /// Broadcasts feed mutations (e.g., creating or deleting a post) so mounted
+  /// feed views refresh without requiring a manual tab reload.
+  static final ValueNotifier<int> feedVersion = ValueNotifier<int>(0);
+
+  static void notifyFeedChanged() {
+    feedVersion.value++;
+  }
+
   // In-memory cache for author profiles across feed renders
   static final Map<String, Profile> _authorCache = {};
 
@@ -142,6 +150,7 @@ class FeedService {
         .select()
         .single();
 
+    notifyFeedChanged();
     return Post.fromJson(response, currentUserId: userId);
   }
 
@@ -156,6 +165,7 @@ class FeedService {
     // Cascade constraints automatically clean up likes and comments.
     // Supabase RLS enforces that users can only delete their own posts.
     await _client.from('posts').delete().eq('id', postId);
+    notifyFeedChanged();
 
     // 2. Best-effort cleanup of associated storage media if present
     if (imageUrl != null && imageUrl.isNotEmpty) {

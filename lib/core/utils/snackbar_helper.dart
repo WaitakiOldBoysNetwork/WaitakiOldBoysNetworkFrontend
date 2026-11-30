@@ -3,61 +3,68 @@ import '../constants/app_colors.dart';
 
 class SnackbarHelper {
   static void showSuccess(BuildContext context, String message) {
-    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Row(
-          children: [
-            const Icon(Icons.check_circle_outline, color: Colors.white, size: 20),
-            const SizedBox(width: 10),
-            Expanded(child: Text(message)),
-          ],
-        ),
-        backgroundColor: AppColors.navyPrimary,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        margin: const EdgeInsets.all(16),
-        duration: const Duration(seconds: 3),
-      ),
+    _show(
+      context,
+      message: message,
+      icon: Icons.check_circle_outline,
+      backgroundColor: AppColors.navyPrimary,
+      duration: const Duration(seconds: 3),
     );
   }
 
   static void showError(BuildContext context, String message) {
-    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Row(
-          children: [
-            const Icon(Icons.error_outline, color: Colors.white, size: 20),
-            const SizedBox(width: 10),
-            Expanded(child: Text(message)),
-          ],
-        ),
-        backgroundColor: AppColors.crimson,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        margin: const EdgeInsets.all(16),
-        duration: const Duration(seconds: 4),
-      ),
+    _show(
+      context,
+      message: message,
+      icon: Icons.error_outline,
+      backgroundColor: AppColors.crimson,
+      duration: const Duration(seconds: 4),
     );
   }
 
   static void showInfo(BuildContext context, String message) {
-    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    ScaffoldMessenger.of(context).showSnackBar(
+    _show(
+      context,
+      message: message,
+      icon: Icons.info_outline,
+      backgroundColor: AppColors.navyLight,
+      duration: const Duration(seconds: 3),
+    );
+  }
+
+  static void _show(
+    BuildContext context, {
+    required String message,
+    required IconData icon,
+    required Color backgroundColor,
+    required Duration duration,
+  }) {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (messenger == null) return;
+    final isWide = MediaQuery.sizeOf(context).width >= 680;
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
       SnackBar(
         content: Row(
           children: [
-            const Icon(Icons.info_outline, color: Colors.white, size: 20),
+            Icon(icon, color: Colors.white, size: 20),
             const SizedBox(width: 10),
-            Expanded(child: Text(message)),
+            Expanded(
+              child: Text(
+                message,
+                style: const TextStyle(color: Colors.white),
+              ),
+            ),
           ],
         ),
-        backgroundColor: AppColors.navyLight,
+        backgroundColor: backgroundColor,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        margin: const EdgeInsets.all(16),
-        duration: const Duration(seconds: 3),
+        width: isWide ? 420 : null,
+        margin: isWide ? null : const EdgeInsets.all(16),
+        showCloseIcon: true,
+        closeIconColor: Colors.white70,
+        duration: duration,
       ),
     );
   }

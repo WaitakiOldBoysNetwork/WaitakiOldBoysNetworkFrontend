@@ -18,6 +18,35 @@ import '../profile/profile_screen.dart';
 import 'widgets/create_post_dialog.dart';
 import 'widgets/post_card.dart';
 
+/// Counts only accepted network connections for profile summary stats.
+int countAcceptedConnections(Map<String, Connection> connections) {
+  return connections.values
+      .where((c) => c.status == ConnectionStatus.accepted)
+      .length;
+}
+
+/// Filters suggested Old Boys to exclude self, pending/accepted connections,
+/// unlinked imported records without a registered userId, and blank/placeholder
+/// names.
+List<Profile> filterSuggestedOldBoys({
+  required List<Profile> profiles,
+  required Map<String, Connection> connections,
+  required String? currentUserId,
+  int limit = 4,
+}) {
+  return profiles.where((p) {
+    final userId = p.userId?.trim();
+    if (userId == null || userId.isEmpty) return false;
+    if (userId == currentUserId || p.id == currentUserId) return false;
+
+    final fullName = p.fullName.trim();
+    if (fullName.isEmpty || fullName.toLowerCase() == 'old boy') return false;
+
+    final conn = connections[userId] ?? connections[p.id];
+    return conn == null || conn.status == ConnectionStatus.none;
+  }).take(limit).toList();
+}
+
 class FeedScreen extends StatefulWidget {
   final VoidCallback? onNavigateToProfile;
   final VoidCallback? onNavigateToDirectory;
@@ -41,24 +70,74 @@ class _FeedScreenState extends State<FeedScreen> {
 
   List<Post> _posts = [];
   Profile? _currentProfile;
+  List<Profile> _allSuggestedCandidates = [];
   List<Profile> _suggestedOldBoys = [];
   Map<String, Connection> _myConnections = {};
   final Set<String> _connectingIds = {};
   List<SchoolNotice> _notices = SchoolNotice.defaultNotices;
 
   bool _isLoading = true;
+  bool _isRefreshing = false;
   bool _showAllNoticesMobile = false;
   String? _errorMessage;
+  int _lastHandledFeedVersion = FeedService.feedVersion.value;
+  int _lastHandledConnectionsVersion =
+      DirectoryService.connectionsVersion.value;
 
   @override
   void initState() {
     super.initState();
+    FeedService.feedVersion.addListener(_onExternalFeedChanged);
+    DirectoryService.connectionsVersion.addListener(_onExternalConnectionsChanged);
     _loadData();
   }
 
-  Future<void> _loadData() async {
+  @override
+  void dispose() {
+    FeedService.feedVersion.removeListener(_onExternalFeedChanged);
+    DirectoryService.connectionsVersion
+        .removeListener(_onExternalConnectionsChanged);
+    super.dispose();
+  }
+
+  void _onExternalFeedChanged() {
+    final currentVersion = FeedService.feedVersion.value;
+    if (!mounted || currentVersion == _lastHandledFeedVersion) return;
+    _lastHandledFeedVersion = currentVersion;
+    _loadData(silent: true);
+  }
+
+  void _onExternalConnectionsChanged() {
+    final currentVersion = DirectoryService.connectionsVersion.value;
+    if (!mounted || currentVersion == _lastHandledConnectionsVersion) return;
+    _lastHandledConnectionsVersion = currentVersion;
+    _refreshConnections();
+  }
+
+  Future<void> _refreshConnections() async {
+    try {
+      final conns = await _directoryService.getMyConnections();
+      if (!mounted) return;
+      final curId = SupabaseService.currentUserId;
+      setState(() {
+        _myConnections = conns;
+        _suggestedOldBoys = filterSuggestedOldBoys(
+          profiles: _allSuggestedCandidates,
+          connections: conns,
+          currentUserId: curId,
+          limit: 4,
+        );
+      });
+    } catch (_) {}
+  }
+
+  Future<void> _loadData({bool silent = false}) async {
     setState(() {
-      _isLoading = true;
+      if (silent) {
+        _isRefreshing = true;
+      } else {
+        _isLoading = true;
+      }
       _errorMessage = null;
     });
 
@@ -68,7 +147,7 @@ class _FeedScreenState extends State<FeedScreen> {
       final results = await Future.wait([
         _feedService.getPosts(),
         _profileService.getCurrentProfile(),
-        _directoryService.searchOldBoys(limit: 12),
+        _directoryService.searchOldBoys(limit: 20),
         _directoryService.getMyConnections(),
       ]);
 
@@ -77,37 +156,64 @@ class _FeedScreenState extends State<FeedScreen> {
         final conns = results[3] as Map<String, Connection>;
         final curId = SupabaseService.currentUserId;
 
-        // Filter suggestions to old boys not yet connected and not self
-        final suggestions = allProfiles.where((p) {
-          final id = p.userId ?? p.id;
-          if (id == curId || p.id == curId) return false;
-          final conn = conns[id] ?? conns[p.id];
-          return conn == null || conn.status == ConnectionStatus.none;
-        }).take(4).toList();
+        final candidates = filterSuggestedOldBoys(
+          profiles: allProfiles,
+          connections: conns,
+          currentUserId: curId,
+          limit: 20,
+        );
 
         setState(() {
           _posts = results[0] as List<Post>;
           _currentProfile = results[1] as Profile?;
-          _suggestedOldBoys = suggestions;
+          _allSuggestedCandidates = candidates;
+          _suggestedOldBoys = candidates.take(4).toList();
           _myConnections = conns;
           _isLoading = false;
+          _isRefreshing = false;
+          _lastHandledFeedVersion = FeedService.feedVersion.value;
+          _lastHandledConnectionsVersion =
+              DirectoryService.connectionsVersion.value;
         });
       }
     } catch (e) {
       if (mounted) {
         setState(() {
-          _errorMessage = e.toString();
+          if (!silent) {
+            _errorMessage = e.toString();
+          }
           _isLoading = false;
+          _isRefreshing = false;
         });
+        if (silent) {
+          SnackbarHelper.showError(
+            context,
+            'Could not refresh the feed right now. Please try again.',
+          );
+        }
       }
     }
   }
 
-  Future<void> _openCreatePost() async {
-    final created = await CreatePostDialog.show(context);
-    if (created == true) {
-      _loadData();
+  Future<void> _openCreatePost([
+    PostComposerPreset preset = PostComposerPreset.standard,
+  ]) async {
+    final versionBefore = FeedService.feedVersion.value;
+    final created = await CreatePostDialog.show(context, preset: preset);
+    if (created == true && FeedService.feedVersion.value == versionBefore) {
+      _loadData(silent: true);
     }
+  }
+
+  void _handlePostCommentAdded(String postId) {
+    final index = _posts.indexWhere((p) => p.id == postId);
+    if (index == -1) return;
+    setState(() {
+      final existing = _posts[index];
+      _posts[index] = existing.copyWith(
+        commentsCount: existing.commentsCount + 1,
+      );
+    });
   }
 
   Future<void> _handleConnect(Profile profile) async {
@@ -122,14 +228,38 @@ class _FeedScreenState extends State<FeedScreen> {
           'Connection request sent to ${profile.fullName}!',
         );
         final conns = await _directoryService.getMyConnections();
+        final curId = SupabaseService.currentUserId;
+        if (!mounted) return;
         setState(() {
           _myConnections = conns;
-          _suggestedOldBoys.removeWhere((p) => (p.userId ?? p.id) == targetId);
+          _allSuggestedCandidates
+              .removeWhere((p) => (p.userId ?? p.id) == targetId);
+          _suggestedOldBoys = filterSuggestedOldBoys(
+            profiles: _allSuggestedCandidates,
+            connections: conns,
+            currentUserId: curId,
+            limit: 4,
+          );
+          _lastHandledConnectionsVersion =
+              DirectoryService.connectionsVersion.value;
         });
       }
     } catch (e) {
       if (mounted) {
-        SnackbarHelper.showError(context, 'Failed to connect: $e');
+        if (DirectoryService.isDuplicateConnectionError(e)) {
+          SnackbarHelper.showInfo(
+            context,
+            'Connection request already pending or sent.',
+          );
+          _allSuggestedCandidates
+              .removeWhere((p) => (p.userId ?? p.id) == targetId);
+          await _refreshConnections();
+        } else {
+          SnackbarHelper.showError(
+            context,
+            'Could not send connection request right now. Please try again.',
+          );
+        }
       }
     } finally {
       if (mounted) setState(() => _connectingIds.remove(targetId));
@@ -241,7 +371,60 @@ class _FeedScreenState extends State<FeedScreen> {
                                                 ? _buildMobileComposerCard()
                                                 : _buildDesktopComposerCard(),
                                             SizedBox(
-                                                height: isMobile ? 12 : 16),
+                                                height: isMobile ? 10 : 12),
+                                            Row(
+                                              mainAxisAlignment:
+                                                  MainAxisAlignment
+                                                      .spaceBetween,
+                                              children: [
+                                                Text(
+                                                  'Recent Updates',
+                                                  style: TextStyle(
+                                                    fontSize: 13.5,
+                                                    fontWeight: FontWeight.w700,
+                                                    color: AppColors.heading(
+                                                      context,
+                                                    ),
+                                                  ),
+                                                ),
+                                                TextButton.icon(
+                                                  onPressed: _isRefreshing
+                                                      ? null
+                                                      : () => _loadData(
+                                                          silent: true,
+                                                        ),
+                                                  icon: _isRefreshing
+                                                      ? const SizedBox(
+                                                          width: 14,
+                                                          height: 14,
+                                                          child:
+                                                              CircularProgressIndicator(
+                                                            strokeWidth: 2,
+                                                          ),
+                                                        )
+                                                      : const Icon(
+                                                          Icons.refresh,
+                                                          size: 16,
+                                                        ),
+                                                  label: Text(
+                                                    _isRefreshing
+                                                        ? 'Refreshing...'
+                                                        : 'Refresh',
+                                                  ),
+                                                  style: TextButton.styleFrom(
+                                                    visualDensity:
+                                                        VisualDensity.compact,
+                                                    padding: const EdgeInsets
+                                                        .symmetric(
+                                                      horizontal: 10,
+                                                      vertical: 4,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                            SizedBox(
+                                                height: isMobile ? 6 : 8),
                                             if (_posts.isEmpty) ...[
                                               _buildEmptyFeedCard(),
                                               if (!showRight &&
@@ -254,7 +437,10 @@ class _FeedScreenState extends State<FeedScreen> {
                                               PostCard(
                                                 key: ValueKey(_posts.first.id),
                                                 post: _posts.first,
-                                                onPostUpdated: _loadData,
+                                                onPostUpdated: () =>
+                                                    _handlePostCommentAdded(
+                                                  _posts.first.id,
+                                                ),
                                                 onPostDeleted: () {
                                                   setState(() {
                                                     _posts.removeWhere((p) =>
@@ -274,7 +460,10 @@ class _FeedScreenState extends State<FeedScreen> {
                                                     (post) => PostCard(
                                                       key: ValueKey(post.id),
                                                       post: post,
-                                                      onPostUpdated: _loadData,
+                                                      onPostUpdated: () =>
+                                                          _handlePostCommentAdded(
+                                                        post.id,
+                                                      ),
                                                       onPostDeleted: () {
                                                         setState(() {
                                                           _posts.removeWhere(
@@ -464,7 +653,7 @@ class _FeedScreenState extends State<FeedScreen> {
                             ),
                           ),
                           Text(
-                            '${_myConnections.length}',
+                            '${countAcceptedConnections(_myConnections)}',
                             style: TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.bold,
@@ -592,73 +781,144 @@ class _FeedScreenState extends State<FeedScreen> {
   }
 
   // Center Column: Compact Mobile Composer Card
+  Widget _buildComposerQuickActions({bool compact = false}) {
+    final textStyle = TextStyle(
+      fontWeight: FontWeight.w600,
+      fontSize: compact ? 12.5 : 13.5,
+    );
+    final padding = compact
+        ? const EdgeInsets.symmetric(horizontal: 10, vertical: 6)
+        : const EdgeInsets.symmetric(horizontal: 12, vertical: 8);
+
+    return Wrap(
+      spacing: compact ? 4 : 8,
+      runSpacing: 4,
+      alignment: WrapAlignment.spaceEvenly,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        TextButton.icon(
+          onPressed: () => _openCreatePost(PostComposerPreset.photo),
+          style: TextButton.styleFrom(
+            padding: padding,
+            visualDensity: compact ? VisualDensity.compact : null,
+          ),
+          icon: Icon(
+            Icons.image_outlined,
+            size: compact ? 17 : 19,
+            color: AppColors.brand(context),
+          ),
+          label: Text('Photo', style: textStyle),
+        ),
+        TextButton.icon(
+          onPressed: () => _openCreatePost(PostComposerPreset.reunion),
+          style: TextButton.styleFrom(
+            padding: padding,
+            visualDensity: compact ? VisualDensity.compact : null,
+          ),
+          icon: Icon(
+            Icons.event_note_outlined,
+            size: compact ? 17 : 19,
+            color: AppColors.isDark(context)
+                ? AppColors.goldAccent
+                : AppColors.goldDark,
+          ),
+          label: Text('Reunion / Event', style: textStyle),
+        ),
+        TextButton.icon(
+          onPressed: () => _openCreatePost(PostComposerPreset.achievement),
+          style: TextButton.styleFrom(
+            padding: padding,
+            visualDensity: compact ? VisualDensity.compact : null,
+          ),
+          icon: Icon(
+            Icons.article_outlined,
+            size: compact ? 17 : 19,
+            color: AppColors.danger(context),
+          ),
+          label: Text('Achievement', style: textStyle),
+        ),
+      ],
+    );
+  }
+
   Widget _buildMobileComposerCard() {
     final profile = _currentProfile;
 
     return Card(
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        child: Row(
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+        child: Column(
           children: [
-            GestureDetector(
-              onTap: widget.onNavigateToProfile,
-              child: CircleAvatar(
-                radius: 18,
-                backgroundColor:
-                    AppColors.brand(context).withValues(alpha: 0.12),
-                backgroundImage: (profile?.avatarUrl != null &&
-                        profile!.avatarUrl!.isNotEmpty)
-                    ? CachedNetworkImageProvider(profile.avatarUrl!)
-                    : null,
-                child: (profile?.avatarUrl == null ||
-                        profile!.avatarUrl!.isEmpty)
-                    ? Text(
-                        profile?.initials ?? 'OB',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.brand(context),
-                        ),
-                      )
-                    : null,
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: InkWell(
-                onTap: _openCreatePost,
-                borderRadius: BorderRadius.circular(22),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 10,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.cardMuted(context),
-                    borderRadius: BorderRadius.circular(22),
-                    border: Border.all(color: AppColors.line(context)),
-                  ),
-                  child: Text(
-                    'Share an update with Old Boys...',
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: AppColors.muted(context),
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+            Row(
+              children: [
+                GestureDetector(
+                  onTap: widget.onNavigateToProfile,
+                  child: CircleAvatar(
+                    radius: 18,
+                    backgroundColor:
+                        AppColors.brand(context).withValues(alpha: 0.12),
+                    backgroundImage: (profile?.avatarUrl != null &&
+                            profile!.avatarUrl!.isNotEmpty)
+                        ? CachedNetworkImageProvider(profile.avatarUrl!)
+                        : null,
+                    child: (profile?.avatarUrl == null ||
+                            profile!.avatarUrl!.isEmpty)
+                        ? Text(
+                            profile?.initials ?? 'OB',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.brand(context),
+                            ),
+                          )
+                        : null,
                   ),
                 ),
-              ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: InkWell(
+                    onTap: () => _openCreatePost(PostComposerPreset.standard),
+                    borderRadius: BorderRadius.circular(22),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.cardMuted(context),
+                        borderRadius: BorderRadius.circular(22),
+                        border: Border.all(color: AppColors.line(context)),
+                      ),
+                      child: Text(
+                        'Share an update with Old Boys...',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: AppColors.muted(context),
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                IconButton(
+                  onPressed: () => _openCreatePost(PostComposerPreset.photo),
+                  tooltip: 'Share Photo',
+                  icon: Icon(
+                    Icons.image_outlined,
+                    color: AppColors.brand(context),
+                    size: 22,
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(width: 4),
-            IconButton(
-              onPressed: _openCreatePost,
-              tooltip: 'Share Photo',
-              icon: Icon(
-                Icons.image_outlined,
-                color: AppColors.brand(context),
-                size: 22,
-              ),
+            const SizedBox(height: 6),
+            const Divider(height: 1),
+            const SizedBox(height: 4),
+            SizedBox(
+              width: double.infinity,
+              child: _buildComposerQuickActions(compact: true),
             ),
           ],
         ),
@@ -700,7 +960,7 @@ class _FeedScreenState extends State<FeedScreen> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: InkWell(
-                    onTap: _openCreatePost,
+                    onTap: () => _openCreatePost(PostComposerPreset.standard),
                     borderRadius: BorderRadius.circular(24),
                     child: Container(
                       padding: const EdgeInsets.symmetric(
@@ -727,51 +987,9 @@ class _FeedScreenState extends State<FeedScreen> {
             const SizedBox(height: 12),
             const Divider(height: 1),
             const SizedBox(height: 8),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
-                children: [
-                  TextButton.icon(
-                    onPressed: _openCreatePost,
-                    icon: Icon(
-                      Icons.image_outlined,
-                      size: 19,
-                      color: AppColors.brand(context),
-                    ),
-                    label: const Text(
-                      'Photo',
-                      style: TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                  ),
-                  TextButton.icon(
-                    onPressed: _openCreatePost,
-                    icon: Icon(
-                      Icons.event_note_outlined,
-                      size: 19,
-                      color: AppColors.isDark(context)
-                          ? AppColors.goldAccent
-                          : AppColors.goldDark,
-                    ),
-                    label: const Text(
-                      'Reunion / Event',
-                      style: TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                  ),
-                  TextButton.icon(
-                    onPressed: _openCreatePost,
-                    icon: Icon(
-                      Icons.article_outlined,
-                      size: 19,
-                      color: AppColors.danger(context),
-                    ),
-                    label: const Text(
-                      'Achievement',
-                      style: TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                  ),
-                ],
-              ),
+            SizedBox(
+              width: double.infinity,
+              child: _buildComposerQuickActions(),
             ),
           ],
         ),
