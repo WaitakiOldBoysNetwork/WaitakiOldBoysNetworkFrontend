@@ -8,7 +8,7 @@
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="description"
     content="Waitaki Old Boys' Network - Exclusive Old Boys networking platform for Waitaki Boys' High School Old Boys worldwide. Quanti Est Sapere.">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover">
 
   <!-- Open Graph / SEO -->
   <meta property="og:title" content="Waitaki Old Boys' Network">
@@ -43,6 +43,10 @@
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
       text-rendering: optimizeLegibility;
+      touch-action: pan-x pan-y pinch-zoom !important;
+    }
+    flt-glass-pane, flutter-view {
+      touch-action: pan-x pan-y pinch-zoom !important;
     }
     @media (prefers-color-scheme: dark) {
       html, body {
@@ -50,6 +54,27 @@
       }
     }
   </style>
+  <script>
+    // Allow pinch-zoom and browser zoom even if Flutter Web rewrites the viewport meta tag.
+    (function () {
+      var desired = 'width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover';
+      function ensureZoomable() {
+        var meta = document.querySelector('meta[name="viewport"]');
+        if (!meta) return;
+        var current = meta.getAttribute('content') || '';
+        if (current.indexOf('user-scalable=no') !== -1 || current.indexOf('maximum-scale=1') !== -1) {
+          meta.setAttribute('content', desired);
+        }
+      }
+      var observer = new MutationObserver(ensureZoomable);
+      observer.observe(document.head, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['content']
+      });
+    })();
+  </script>
 </head>
 
 <body>

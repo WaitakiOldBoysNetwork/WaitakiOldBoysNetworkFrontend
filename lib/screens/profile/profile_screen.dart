@@ -348,15 +348,30 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return Scaffold(
       backgroundColor: AppColors.bg(context),
       appBar: AppBar(
+        leadingWidth: canGoBack ? 88 : null,
+        titleSpacing: isMobile && canGoBack ? 4 : null,
         leading: canGoBack
-            ? IconButton(
-                icon: const Icon(Icons.arrow_back),
-                onPressed: () => Navigator.pop(context),
+            ? Tooltip(
+                message: 'Back',
+                child: TextButton.icon(
+                  onPressed: () => Navigator.pop(context),
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  icon: const Icon(Icons.arrow_back, size: 18),
+                  label: const Text(
+                    'Back',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                ),
               )
             : null,
         title: Text(
           isSelf ? 'My Profile' : (profile?.fullName ?? 'Old Boy Profile'),
           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
         ),
         actions: [
           if (isSelf) ...[
@@ -371,10 +386,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   : 'Switch to dark mode',
               onPressed: () => ThemeService().toggleTheme(),
             ),
-            IconButton(
-              icon: const Icon(Icons.logout_rounded),
-              tooltip: 'Sign Out',
-              onPressed: _handleSignOut,
+            Tooltip(
+              message: 'Sign Out',
+              child: TextButton.icon(
+                onPressed: _handleSignOut,
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  visualDensity: VisualDensity.compact,
+                ),
+                icon: const Icon(Icons.logout_rounded, size: 18),
+                label: const Text(
+                  'Sign Out',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                ),
+              ),
             ),
             if (isMobile)
               PopupMenuButton<String>(
@@ -385,13 +410,36 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   side: BorderSide(color: AppColors.line(context)),
                 ),
                 onSelected: (val) {
-                  if (val == 'terms') {
+                  if (val == 'text_size') {
+                    ThemeService().cycleTextScale();
+                  } else if (val == 'terms') {
                     TermsAndConditionsScreen.show(context);
                   } else if (val == 'privacy') {
                     PrivacyPolicyScreen.show(context);
                   }
                 },
                 itemBuilder: (ctx) => [
+                  PopupMenuItem<String>(
+                    value: 'text_size',
+                    height: 38,
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.text_fields_rounded,
+                          size: 17,
+                          color: AppColors.subtext(ctx),
+                        ),
+                        const SizedBox(width: 10),
+                        Flexible(
+                          child: Text(
+                            'Text Size: ${ThemeService().textScaleLabel}',
+                            style: const TextStyle(fontSize: 13),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                   PopupMenuItem<String>(
                     value: 'terms',
                     height: 38,
@@ -403,9 +451,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           color: AppColors.subtext(ctx),
                         ),
                         const SizedBox(width: 10),
-                        const Text(
-                          'Terms & Conditions',
-                          style: TextStyle(fontSize: 13),
+                        const Flexible(
+                          child: Text(
+                            'Terms & Conditions',
+                            style: TextStyle(fontSize: 13),
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                       ],
                     ),
@@ -421,9 +472,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           color: AppColors.subtext(ctx),
                         ),
                         const SizedBox(width: 10),
-                        const Text(
-                          'Privacy Policy',
-                          style: TextStyle(fontSize: 13),
+                        const Flexible(
+                          child: Text(
+                            'Privacy Policy',
+                            style: TextStyle(fontSize: 13),
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                       ],
                     ),
@@ -647,33 +701,74 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                       ),
                                       if (isSelf)
                                         Positioned(
-                                          bottom: 4,
-                                          right: 4,
-                                          child: GestureDetector(
+                                          bottom: 0,
+                                          right: 0,
+                                          child: Semantics(
+                                            container: true,
+                                            button: true,
+                                            label: 'Change profile photo',
                                             onTap: _isUploadingAvatar
                                                 ? null
                                                 : _pickAndUploadAvatar,
-                                            child: Container(
-                                              padding: const EdgeInsets.all(8),
-                                              decoration: const BoxDecoration(
+                                            excludeSemantics: true,
+                                            child: Tooltip(
+                                              message: 'Change profile photo',
+                                              child: Material(
                                                 color: AppColors.navyPrimary,
-                                                shape: BoxShape.circle,
-                                              ),
-                                              child: _isUploadingAvatar
-                                                  ? const SizedBox(
-                                                      width: 14,
-                                                      height: 14,
-                                                      child:
-                                                          CircularProgressIndicator(
-                                                            strokeWidth: 2,
-                                                            color: Colors.white,
-                                                          ),
-                                                    )
-                                                  : const Icon(
-                                                      Icons.camera_alt,
-                                                      size: 16,
-                                                      color: Colors.white,
+                                                shape: StadiumBorder(
+                                                  side: BorderSide(
+                                                    color: AppColors.card(context),
+                                                    width: 1.5,
+                                                  ),
+                                                ),
+                                                clipBehavior: Clip.antiAlias,
+                                                child: InkWell(
+                                                  onTap: _isUploadingAvatar
+                                                      ? null
+                                                      : _pickAndUploadAvatar,
+                                                  child: Padding(
+                                                    padding:
+                                                        const EdgeInsets.symmetric(
+                                                      horizontal: 8,
+                                                      vertical: 5,
                                                     ),
+                                                    child: _isUploadingAvatar
+                                                        ? const SizedBox(
+                                                            width: 14,
+                                                            height: 14,
+                                                            child:
+                                                                CircularProgressIndicator(
+                                                              strokeWidth: 2,
+                                                              color: Colors.white,
+                                                            ),
+                                                          )
+                                                        : const Row(
+                                                            mainAxisSize:
+                                                                MainAxisSize.min,
+                                                            children: [
+                                                              Icon(
+                                                                Icons.camera_alt,
+                                                                size: 13,
+                                                                color:
+                                                                    Colors.white,
+                                                              ),
+                                                              SizedBox(width: 4),
+                                                              Text(
+                                                                'Photo',
+                                                                style: TextStyle(
+                                                                  color: Colors
+                                                                      .white,
+                                                                  fontSize: 10.5,
+                                                                  fontWeight:
+                                                                      FontWeight
+                                                                          .w700,
+                                                                ),
+                                                              ),
+                                                            ],
+                                                          ),
+                                                  ),
+                                                ),
+                                              ),
                                             ),
                                           ),
                                         ),
@@ -844,14 +939,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 ],
                               ),
                               if (isSelf)
-                                IconButton(
-                                  icon: Icon(
-                                    Icons.edit_outlined,
-                                    size: 18,
-                                    color: AppColors.muted(context),
-                                  ),
-                                  tooltip: 'Edit Bio',
-                                  visualDensity: VisualDensity.compact,
+                                TextButton.icon(
                                   onPressed: () async {
                                     final updated = await Navigator.push(
                                       context,
@@ -863,6 +951,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     );
                                     if (updated == true) _loadProfile();
                                   },
+                                  style: TextButton.styleFrom(
+                                    visualDensity: VisualDensity.compact,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 4,
+                                    ),
+                                  ),
+                                  icon: const Icon(
+                                    Icons.edit_outlined,
+                                    size: 16,
+                                  ),
+                                  label: const Text(
+                                    'Edit Bio',
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
                                 ),
                             ],
                           ),

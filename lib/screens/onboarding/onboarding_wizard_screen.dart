@@ -23,6 +23,7 @@ class OnboardingWizardScreen extends StatefulWidget {
   final String? initialPhone;
   final int initialStep;
   final bool isNewAccount;
+  final String backButtonLabel;
   final VoidCallback? onCompleted;
   final ValueChanged<int>? onStepChanged;
 
@@ -32,6 +33,7 @@ class OnboardingWizardScreen extends StatefulWidget {
     this.initialPhone,
     this.initialStep = 1,
     this.isNewAccount = false,
+    this.backButtonLabel = 'Back to Sign In',
     this.onCompleted,
     this.onStepChanged,
   });
@@ -466,7 +468,7 @@ class _OnboardingWizardScreenState extends State<OnboardingWizardScreen> {
                               Icons.arrow_back_rounded,
                               size: 18,
                             ),
-                            label: const Text('Back to Sign In'),
+                            label: Text(widget.backButtonLabel),
                             style: TextButton.styleFrom(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 8,

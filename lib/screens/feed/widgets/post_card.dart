@@ -312,27 +312,32 @@ class _PostCardState extends State<PostCard> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // Avatar
-                InkWell(
-                  onTap: () => _navigateToAuthorProfile(author),
-                  borderRadius: BorderRadius.circular(24),
-                  child: CircleAvatar(
-                    radius: 22,
-                    backgroundColor:
-                        AppColors.brand(context).withValues(alpha: 0.12),
-                    backgroundImage: (author?.avatarUrl != null &&
-                            author!.avatarUrl!.isNotEmpty)
-                        ? CachedNetworkImageProvider(author.avatarUrl!)
-                        : null,
-                    child: (author?.avatarUrl == null || author!.avatarUrl!.isEmpty)
-                        ? Text(
-                            author?.initials ?? 'OB',
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.brand(context),
-                            ),
-                          )
-                        : null,
+                Semantics(
+                  button: true,
+                  label: 'View ${author?.fullName ?? 'member'} profile',
+                  excludeSemantics: true,
+                  child: InkWell(
+                    onTap: () => _navigateToAuthorProfile(author),
+                    borderRadius: BorderRadius.circular(24),
+                    child: CircleAvatar(
+                      radius: 22,
+                      backgroundColor:
+                          AppColors.brand(context).withValues(alpha: 0.12),
+                      backgroundImage: (author?.avatarUrl != null &&
+                              author!.avatarUrl!.isNotEmpty)
+                          ? CachedNetworkImageProvider(author.avatarUrl!)
+                          : null,
+                      child: (author?.avatarUrl == null || author!.avatarUrl!.isEmpty)
+                          ? Text(
+                              author?.initials ?? 'OB',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.brand(context),
+                              ),
+                            )
+                          : null,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 12),

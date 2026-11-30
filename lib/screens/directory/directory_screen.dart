@@ -13,7 +13,9 @@ import '../profile/profile_screen.dart';
 import 'widgets/old_boy_card.dart';
 
 class DirectoryScreen extends StatefulWidget {
-  const DirectoryScreen({super.key});
+  final List<Widget>? appBarActions;
+
+  const DirectoryScreen({super.key, this.appBarActions});
 
   @override
   State<DirectoryScreen> createState() => _DirectoryScreenState();
@@ -161,6 +163,7 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
           'Old Boys Directory',
           style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
         ),
+        actions: widget.appBarActions,
       ),
       body: Center(
         child: ConstrainedBox(

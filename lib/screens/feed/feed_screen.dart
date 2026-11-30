@@ -180,7 +180,7 @@ class _FeedScreenState extends State<FeedScreen> {
         builder: (context, constraints) {
           final isMobile = Responsive.isMobileWidth(constraints.maxWidth);
           final isWide = constraints.maxWidth >= 1000;
-          final showRight = constraints.maxWidth >= 700;
+          final showRight = constraints.maxWidth >= 760;
 
           return Center(
             child: ConstrainedBox(
@@ -205,82 +205,131 @@ class _FeedScreenState extends State<FeedScreen> {
                                     horizontal: 20,
                                     vertical: 24,
                                   ),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                // 1. Left Column (Desktop Profile & Heritage)
-                                if (isWide) ...[
-                                  SizedBox(
-                                    width: 250,
-                                    child: Column(
-                                      children: [
-                                        _buildLeftProfileCard(),
-                                        const SizedBox(height: 16),
-                                        _buildHeritageLinksCard(),
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(width: 20),
-                                ],
-
-                                // 2. Center Column (Composer & Feed Stream)
-                                Expanded(
-                                  child: Column(
-                                    children: [
-                                      isMobile
-                                          ? _buildMobileComposerCard()
-                                          : _buildDesktopComposerCard(),
-                                      SizedBox(height: isMobile ? 12 : 16),
-                                      if (!showRight) ...[
-                                        _buildNoticeboardCard(compact: isMobile),
-                                        SizedBox(height: isMobile ? 12 : 16),
-                                        if (isMobile &&
-                                            _suggestedOldBoys.isNotEmpty) ...[
-                                          _buildMobileSuggestionsStrip(),
-                                          const SizedBox(height: 12),
-                                        ],
-                                      ],
-                                      if (_posts.isEmpty)
-                                        _buildEmptyFeedCard()
-                                      else
-                                        ..._posts.map(
-                                          (post) => PostCard(
-                                            key: ValueKey(post.id),
-                                            post: post,
-                                            onPostUpdated: _loadData,
-                                            onPostDeleted: () {
-                                              setState(() {
-                                                _posts.removeWhere(
-                                                    (p) => p.id == post.id);
-                                              });
-                                            },
+                            child: FocusTraversalGroup(
+                              policy: OrderedTraversalPolicy(),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  // 1. Left Column (Desktop Profile & Heritage)
+                                  if (isWide) ...[
+                                    FocusTraversalOrder(
+                                      order: const NumericFocusOrder(1),
+                                      child: FocusTraversalGroup(
+                                        child: SizedBox(
+                                          width: 250,
+                                          child: Column(
+                                            children: [
+                                              _buildLeftProfileCard(),
+                                              const SizedBox(height: 16),
+                                              _buildHeritageLinksCard(),
+                                            ],
                                           ),
                                         ),
-                                      if (isMobile) ...[
-                                        const SizedBox(height: 12),
-                                        _buildMobileFooterCard(),
-                                      ],
-                                    ],
-                                  ),
-                                ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 20),
+                                  ],
 
-                                // 3. Right Column (Desktop Recommendations & Notices)
-                                if (showRight) ...[
-                                  const SizedBox(width: 20),
-                                  SizedBox(
-                                    width: 280,
-                                    child: Column(
-                                      children: [
-                                        _buildRightSuggestionsCard(),
-                                        const SizedBox(height: 16),
-                                        _buildNoticeboardCard(),
-                                        const SizedBox(height: 16),
-                                        _buildDesktopFooter(),
-                                      ],
+                                  // 2. Center Column (Composer & Feed Stream)
+                                  Expanded(
+                                    child: FocusTraversalOrder(
+                                      order: const NumericFocusOrder(2),
+                                      child: FocusTraversalGroup(
+                                        child: Column(
+                                          children: [
+                                            isMobile
+                                                ? _buildMobileComposerCard()
+                                                : _buildDesktopComposerCard(),
+                                            SizedBox(
+                                                height: isMobile ? 12 : 16),
+                                            if (_posts.isEmpty) ...[
+                                              _buildEmptyFeedCard(),
+                                              if (!showRight &&
+                                                  _suggestedOldBoys
+                                                      .isNotEmpty) ...[
+                                                const SizedBox(height: 12),
+                                                _buildMobileSuggestionsStrip(),
+                                              ],
+                                            ] else ...[
+                                              PostCard(
+                                                key: ValueKey(_posts.first.id),
+                                                post: _posts.first,
+                                                onPostUpdated: _loadData,
+                                                onPostDeleted: () {
+                                                  setState(() {
+                                                    _posts.removeWhere((p) =>
+                                                        p.id ==
+                                                        _posts.first.id);
+                                                  });
+                                                },
+                                              ),
+                                              if (!showRight &&
+                                                  _suggestedOldBoys
+                                                      .isNotEmpty) ...[
+                                                const SizedBox(height: 4),
+                                                _buildMobileSuggestionsStrip(),
+                                                const SizedBox(height: 12),
+                                              ],
+                                              ..._posts.skip(1).map(
+                                                    (post) => PostCard(
+                                                      key: ValueKey(post.id),
+                                                      post: post,
+                                                      onPostUpdated: _loadData,
+                                                      onPostDeleted: () {
+                                                        setState(() {
+                                                          _posts.removeWhere(
+                                                              (p) =>
+                                                                  p.id ==
+                                                                  post.id);
+                                                        });
+                                                      },
+                                                    ),
+                                                  ),
+                                            ],
+                                            if (!showRight) ...[
+                                              const SizedBox(height: 12),
+                                              _buildNoticeboardCard(
+                                                  compact: true),
+                                              const SizedBox(height: 12),
+                                              _buildMobileFooterCard(),
+                                            ],
+                                          ],
+                                        ),
+                                      ),
                                     ),
                                   ),
+
+                                  // 3. Right Column (Recommendations, Notices, and collapsed Heritage)
+                                  if (showRight) ...[
+                                    const SizedBox(width: 20),
+                                    FocusTraversalOrder(
+                                      order: const NumericFocusOrder(3),
+                                      child: FocusTraversalGroup(
+                                        child: SizedBox(
+                                          width: isWide ? 280 : 264,
+                                          child: Column(
+                                            children: [
+                                              if (!isWide) ...[
+                                                _buildLeftProfileCard(),
+                                                const SizedBox(height: 16),
+                                              ],
+                                              _buildRightSuggestionsCard(),
+                                              const SizedBox(height: 16),
+                                              _buildNoticeboardCard(),
+                                              if (!isWide) ...[
+                                                const SizedBox(height: 16),
+                                                _buildHeritageLinksCard(),
+                                              ],
+                                              const SizedBox(height: 16),
+                                              _buildDesktopFooter(),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ],
-                              ],
+                              ),
                             ),
                           ),
               ),
@@ -794,36 +843,41 @@ class _FeedScreenState extends State<FeedScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          InkWell(
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => ProfileScreen(
-                    userId: targetId,
-                    initialProfile: profile,
+          Semantics(
+            button: true,
+            label: 'View ${profile.fullName} profile',
+            excludeSemantics: true,
+            child: InkWell(
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => ProfileScreen(
+                      userId: targetId,
+                      initialProfile: profile,
+                    ),
                   ),
-                ),
-              );
-            },
-            child: CircleAvatar(
-              radius: 18,
-              backgroundColor:
-                  AppColors.brand(context).withValues(alpha: 0.12),
-              backgroundImage: (profile.avatarUrl != null &&
-                      profile.avatarUrl!.isNotEmpty)
-                  ? CachedNetworkImageProvider(profile.avatarUrl!)
-                  : null,
-              child: (profile.avatarUrl == null || profile.avatarUrl!.isEmpty)
-                  ? Text(
-                      profile.initials,
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.brand(context),
-                      ),
-                    )
-                  : null,
+                );
+              },
+              child: CircleAvatar(
+                radius: 18,
+                backgroundColor:
+                    AppColors.brand(context).withValues(alpha: 0.12),
+                backgroundImage: (profile.avatarUrl != null &&
+                        profile.avatarUrl!.isNotEmpty)
+                    ? CachedNetworkImageProvider(profile.avatarUrl!)
+                    : null,
+                child: (profile.avatarUrl == null || profile.avatarUrl!.isEmpty)
+                    ? Text(
+                        profile.initials,
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.brand(context),
+                        ),
+                      )
+                    : null,
+              ),
             ),
           ),
           const SizedBox(width: 10),
@@ -943,7 +997,7 @@ class _FeedScreenState extends State<FeedScreen> {
         ),
         const SizedBox(height: 8),
         SizedBox(
-          height: 162,
+          height: 172,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             itemCount: _suggestedOldBoys.length,

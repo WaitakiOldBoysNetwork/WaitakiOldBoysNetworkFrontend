@@ -9,7 +9,9 @@ import '../../models/connection.dart';
 import '../../services/directory_service.dart';
 
 class ConnectionsScreen extends StatefulWidget {
-  const ConnectionsScreen({super.key});
+  final List<Widget>? appBarActions;
+
+  const ConnectionsScreen({super.key, this.appBarActions});
 
   @override
   State<ConnectionsScreen> createState() => _ConnectionsScreenState();
@@ -99,6 +101,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen>
           'My Network',
           style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
         ),
+        actions: widget.appBarActions,
         bottom: TabBar(
           controller: _tabController,
           labelColor: AppColors.brand(context),

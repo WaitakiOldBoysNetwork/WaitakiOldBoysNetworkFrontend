@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 
 import '../core/constants/app_colors.dart';
@@ -26,7 +27,15 @@ class HomeNavigationScreen extends StatefulWidget {
 }
 
 class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
+  static const List<String> _tabRoutes = [
+    '/feed',
+    '/directory',
+    '/network',
+    '/profile',
+  ];
+
   late int _currentIndex;
+  final List<int> _tabHistory = [];
   int _pendingCount = 0;
   bool _isCollapsed = false;
   Profile? _currentProfile;
@@ -41,6 +50,7 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
   void initState() {
     super.initState();
     _currentIndex = widget.initialIndex;
+    _tabHistory.add(_currentIndex);
     _checkPendingRequests();
     _loadProfile();
   }
@@ -82,8 +92,14 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
           _incompleteStep = step;
         });
 
-        // If user accessed /directory directly while onboarding is incomplete, redirect immediately
+        // If user accessed /directory directly while onboarding is incomplete, reset tab and redirect immediately
         if (!isCompleted && _currentIndex == 1) {
+          setState(() {
+            _currentIndex = 0;
+            _tabHistory
+              ..clear()
+              ..add(0);
+          });
           WidgetsBinding.instance.addPostFrameCallback((_) {
             _resumeOnboarding();
           });
@@ -99,11 +115,15 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
           initialEmail: _currentProfile?.email,
           initialPhone: _currentProfile?.phone,
           initialStep: _incompleteStep,
+          backButtonLabel: 'Back to Feed',
           onCompleted: () {
             Navigator.of(context).pop();
             setState(() {
               _hasIncompleteOnboarding = false;
               _currentIndex = 0;
+              _tabHistory
+                ..clear()
+                ..add(0);
             });
             _loadProfile();
           },
@@ -112,18 +132,52 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
     );
   }
 
-  void _navigateToIndex(int index) {
+  void _navigateToIndex(int index, {bool recordHistory = true}) {
     if (index == 1 && _hasIncompleteOnboarding) {
       // Protect /directory route
       _resumeOnboarding();
       return;
     }
 
-    setState(() => _currentIndex = index);
+    if (index != _currentIndex) {
+      setState(() => _currentIndex = index);
+      if (recordHistory) {
+        _tabHistory.add(index);
+        if (_tabHistory.length > 50) {
+          _tabHistory.removeAt(0);
+        }
+        try {
+          SystemNavigator.routeInformationUpdated(
+            uri: Uri(path: _tabRoutes[index]),
+            replace: false,
+          );
+        } catch (_) {}
+      }
+    }
     if (index == 2) {
       _checkPendingRequests();
     }
     if (index == 3) {
+      _loadProfile();
+    }
+  }
+
+  void _popTabHistory() {
+    if (_tabHistory.length <= 1) return;
+    setState(() {
+      _tabHistory.removeLast();
+      _currentIndex = _tabHistory.last;
+    });
+    try {
+      SystemNavigator.routeInformationUpdated(
+        uri: Uri(path: _tabRoutes[_currentIndex]),
+        replace: true,
+      );
+    } catch (_) {}
+    if (_currentIndex == 2) {
+      _checkPendingRequests();
+    }
+    if (_currentIndex == 3) {
       _loadProfile();
     }
   }
@@ -302,105 +356,137 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
         onNavigateToDirectory: () => _navigateToIndex(1),
         onNavigateToNetwork: () => _navigateToIndex(2),
       ),
-      const DirectoryScreen(),
-      const ConnectionsScreen(),
+      DirectoryScreen(
+        appBarActions:
+            isMobile ? [_buildAccountMenuButton(showLabel: false)] : null,
+      ),
+      ConnectionsScreen(
+        appBarActions:
+            isMobile ? [_buildAccountMenuButton(showLabel: false)] : null,
+      ),
       const ProfileScreen(),
     ];
 
     if (isMobile) {
-      return Scaffold(
-        backgroundColor: AppColors.bg(context),
-        appBar: _currentIndex == 0 ? _buildMobileFeedAppBar() : null,
-        body: Column(
-          children: [
-            if (_hasIncompleteOnboarding)
-              _buildIncompleteOnboardingBanner(isMobile: true),
-            Expanded(
-              child: IndexedStack(
-                index: _currentIndex,
-                children: screens,
-              ),
-            ),
-          ],
-        ),
-        floatingActionButton: _currentIndex == 0
-            ? FloatingActionButton(
-                onPressed: _openCreatePost,
-                backgroundColor: AppColors.navyPrimary,
-                foregroundColor: AppColors.goldAccent,
-                tooltip: 'Share Post',
-                child: const Icon(Icons.add_rounded),
-              )
-            : null,
-        bottomNavigationBar: DecoratedBox(
-          decoration: BoxDecoration(
-            border: Border(
-              top: BorderSide(color: AppColors.line(context), width: 1),
-            ),
-          ),
-          child: NavigationBar(
-            selectedIndex: _currentIndex,
-            onDestinationSelected: _navigateToIndex,
-            destinations: [
-              const NavigationDestination(
-                icon: Icon(Icons.feed_outlined),
-                selectedIcon: Icon(Icons.feed_rounded),
-                label: 'Feed',
-              ),
-              const NavigationDestination(
-                icon: Icon(Icons.people_outline_rounded),
-                selectedIcon: Icon(Icons.people_alt_rounded),
-                label: 'Directory',
-              ),
-              NavigationDestination(
-                icon: Badge(
-                  isLabelVisible: _pendingCount > 0,
-                  label: Text('$_pendingCount'),
-                  backgroundColor: AppColors.crimson,
-                  child: const Icon(Icons.handshake_outlined),
+      return PopScope(
+        canPop: _tabHistory.length <= 1,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) _popTabHistory();
+        },
+        child: Scaffold(
+          backgroundColor: AppColors.bg(context),
+          appBar: _currentIndex == 0 ? _buildMobileFeedAppBar() : null,
+          body: Column(
+            children: [
+              if (_hasIncompleteOnboarding)
+                _buildIncompleteOnboardingBanner(isMobile: true),
+              Expanded(
+                child: IndexedStack(
+                  index: _currentIndex,
+                  children: screens,
                 ),
-                selectedIcon: Badge(
-                  isLabelVisible: _pendingCount > 0,
-                  label: Text('$_pendingCount'),
-                  backgroundColor: AppColors.crimson,
-                  child: const Icon(Icons.handshake_rounded),
-                ),
-                label: 'Network',
-              ),
-              const NavigationDestination(
-                icon: Icon(Icons.person_outline_rounded),
-                selectedIcon: Icon(Icons.person_rounded),
-                label: 'Profile',
               ),
             ],
+          ),
+          floatingActionButton: _currentIndex == 0
+              ? FloatingActionButton(
+                  onPressed: _openCreatePost,
+                  backgroundColor: AppColors.navyPrimary,
+                  foregroundColor: AppColors.goldAccent,
+                  tooltip: 'Share Post',
+                  child: const Icon(Icons.add_rounded),
+                )
+              : null,
+          bottomNavigationBar: DecoratedBox(
+            decoration: BoxDecoration(
+              border: Border(
+                top: BorderSide(color: AppColors.line(context), width: 1),
+              ),
+            ),
+            child: NavigationBar(
+              selectedIndex: _currentIndex,
+              onDestinationSelected: _navigateToIndex,
+              destinations: [
+                const NavigationDestination(
+                  icon: Icon(Icons.feed_outlined),
+                  selectedIcon: Icon(Icons.feed_rounded),
+                  label: 'Feed',
+                ),
+                const NavigationDestination(
+                  icon: Icon(Icons.people_outline_rounded),
+                  selectedIcon: Icon(Icons.people_alt_rounded),
+                  label: 'Directory',
+                ),
+                NavigationDestination(
+                  icon: Badge(
+                    isLabelVisible: _pendingCount > 0,
+                    label: Text('$_pendingCount'),
+                    backgroundColor: AppColors.crimson,
+                    child: const Icon(Icons.handshake_outlined),
+                  ),
+                  selectedIcon: Badge(
+                    isLabelVisible: _pendingCount > 0,
+                    label: Text('$_pendingCount'),
+                    backgroundColor: AppColors.crimson,
+                    child: const Icon(Icons.handshake_rounded),
+                  ),
+                  label: 'Network',
+                ),
+                const NavigationDestination(
+                  icon: Icon(Icons.person_outline_rounded),
+                  selectedIcon: Icon(Icons.person_rounded),
+                  label: 'Profile',
+                ),
+              ],
+            ),
           ),
         ),
       );
     }
 
-    return Scaffold(
-      backgroundColor: AppColors.bg(context),
-      body: Row(
-        children: [
-          // 1. Clean Left Sidebar
-          _buildSidebar(isCompact, isAutoCompact),
+    return PopScope(
+      canPop: _tabHistory.length <= 1,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _popTabHistory();
+      },
+      child: Scaffold(
+        backgroundColor: AppColors.bg(context),
+        body: FocusTraversalGroup(
+          policy: OrderedTraversalPolicy(),
+          child: Row(
+            children: [
+              // 1. Clean Left Sidebar
+              FocusTraversalOrder(
+                order: const NumericFocusOrder(1),
+                child: FocusTraversalGroup(
+                  policy: WidgetOrderTraversalPolicy(),
+                  child: _buildSidebar(isCompact, isAutoCompact),
+                ),
+              ),
 
-          // 2. Main View
-          Expanded(
-            child: Column(
-              children: [
-                if (_hasIncompleteOnboarding)
-                  _buildIncompleteOnboardingBanner(isMobile: false),
-                Expanded(
-                  child: IndexedStack(
-                    index: _currentIndex,
-                    children: screens,
+              // 2. Main View
+              Expanded(
+                child: FocusTraversalOrder(
+                  order: const NumericFocusOrder(2),
+                  child: FocusTraversalGroup(
+                    child: Column(
+                      children: [
+                        if (_hasIncompleteOnboarding)
+                          _buildIncompleteOnboardingBanner(isMobile: false),
+                        Expanded(
+                          child: IndexedStack(
+                            index: _currentIndex,
+                            children: screens,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -441,16 +527,7 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
           tooltip: isDark ? 'Switch to light mode' : 'Switch to dark mode',
           onPressed: () => ThemeService().toggleTheme(),
         ),
-        PopupMenuButton<String>(
-          tooltip: 'Account Menu',
-          icon: const Icon(Icons.more_vert_rounded),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-            side: BorderSide(color: AppColors.line(context)),
-          ),
-          onSelected: _handleAccountMenuAction,
-          itemBuilder: _buildAccountMenuItems,
-        ),
+        _buildAccountMenuButton(showLabel: false),
       ],
     );
   }
@@ -678,28 +755,48 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
                           message: 'Share Post',
                           child: InkWell(
                             onTap: _openCreatePost,
-                            borderRadius: BorderRadius.circular(22),
-                            child: Container(
-                              width: 44,
-                              height: 44,
-                              decoration: BoxDecoration(
-                                color: AppColors.navyPrimary,
-                                shape: BoxShape.circle,
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: AppColors.navyPrimary
-                                        .withValues(alpha: 0.25),
-                                    blurRadius: 6,
-                                    offset: const Offset(0, 2),
+                            borderRadius: BorderRadius.circular(14),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    width: 42,
+                                    height: 42,
+                                    decoration: BoxDecoration(
+                                      color: AppColors.navyPrimary,
+                                      shape: BoxShape.circle,
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: AppColors.navyPrimary
+                                              .withValues(alpha: 0.25),
+                                          blurRadius: 6,
+                                          offset: const Offset(0, 2),
+                                        ),
+                                      ],
+                                    ),
+                                    child: const Center(
+                                      child: Icon(
+                                        Icons.add_rounded,
+                                        size: 22,
+                                        color: AppColors.goldAccent,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    'Post',
+                                    style: TextStyle(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppColors.body(context),
+                                    ),
                                   ),
                                 ],
-                              ),
-                              child: const Center(
-                                child: Icon(
-                                  Icons.add_rounded,
-                                  size: 22,
-                                  color: AppColors.goldAccent,
-                                ),
                               ),
                             ),
                           ),
@@ -792,15 +889,20 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Tooltip(
-                message: 'Waitaki Old Boys Network',
-                child: InkWell(
-                  onTap: () => _navigateToIndex(0),
-                  borderRadius: BorderRadius.circular(10),
-                  child: Image.asset(
-                    'assets/images/logo.png',
-                    height: 50,
-                    fit: BoxFit.contain,
+              Semantics(
+                button: true,
+                label: 'Waitaki Old Boys Network Home',
+                excludeSemantics: true,
+                child: Tooltip(
+                  message: 'Waitaki Old Boys Network',
+                  child: InkWell(
+                    onTap: () => _navigateToIndex(0),
+                    borderRadius: BorderRadius.circular(10),
+                    child: Image.asset(
+                      'assets/images/logo.png',
+                      height: 46,
+                      fit: BoxFit.contain,
+                    ),
                   ),
                 ),
               ),
@@ -831,13 +933,18 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
       child: Row(
         children: [
           // WBHS Crest Logo Container
-          InkWell(
-            onTap: () => _navigateToIndex(0),
-            borderRadius: BorderRadius.circular(10),
-            child: Image.asset(
-              'assets/images/logo.png',
-              height: 46,
-              fit: BoxFit.contain,
+          Semantics(
+            button: true,
+            label: 'Waitaki Old Boys Network Home',
+            excludeSemantics: true,
+            child: InkWell(
+              onTap: () => _navigateToIndex(0),
+              borderRadius: BorderRadius.circular(10),
+              child: Image.asset(
+                'assets/images/logo.png',
+                height: 46,
+                fit: BoxFit.contain,
+              ),
             ),
           ),
           const SizedBox(width: 12),
@@ -924,9 +1031,14 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
     final isSelected = _currentIndex == index;
 
     if (isCompact) {
+      final compactLabel = switch (title) {
+        'My Network' => 'Network',
+        'My Profile' => 'Profile',
+        _ => title,
+      };
       return Center(
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
+          padding: const EdgeInsets.symmetric(vertical: 3),
           child: Tooltip(
             message: title,
             child: InkWell(
@@ -934,27 +1046,45 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
               borderRadius: BorderRadius.circular(12),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
-                width: 46,
-                height: 46,
+                width: 64,
+                padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 4),
                 decoration: BoxDecoration(
                   color: isSelected
                       ? AppColors.brand(context).withValues(alpha: 0.12)
                       : Colors.transparent,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Center(
-                  child: Badge(
-                    isLabelVisible: (badgeCount ?? 0) > 0,
-                    label: Text('$badgeCount'),
-                    backgroundColor: AppColors.crimson,
-                    child: Icon(
-                      isSelected ? activeIcon : icon,
-                      color: isSelected
-                          ? AppColors.brand(context)
-                          : AppColors.subtext(context),
-                      size: 22,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Badge(
+                      isLabelVisible: (badgeCount ?? 0) > 0,
+                      label: Text('$badgeCount'),
+                      backgroundColor: AppColors.crimson,
+                      child: Icon(
+                        isSelected ? activeIcon : icon,
+                        color: isSelected
+                            ? AppColors.brand(context)
+                            : AppColors.subtext(context),
+                        size: 21,
+                      ),
                     ),
-                  ),
+                    const SizedBox(height: 3),
+                    Text(
+                      compactLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight:
+                            isSelected ? FontWeight.w700 : FontWeight.w600,
+                        color: isSelected
+                            ? AppColors.brand(context)
+                            : AppColors.subtext(context),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -1036,6 +1166,8 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
       _navigateToIndex(3);
     } else if (val == 'toggle_theme') {
       ThemeService().toggleTheme();
+    } else if (val == 'text_size') {
+      ThemeService().cycleTextScale();
     } else if (val == 'terms') {
       TermsAndConditionsScreen.show(context);
     } else if (val == 'privacy') {
@@ -1049,6 +1181,7 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
 
   List<PopupMenuEntry<String>> _buildAccountMenuItems(BuildContext ctx) {
     final isDark = AppColors.isDark(ctx);
+    final themeService = ThemeService();
     return [
       PopupMenuItem<String>(
         value: 'profile',
@@ -1061,7 +1194,13 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
               color: AppColors.subtext(ctx),
             ),
             const SizedBox(width: 10),
-            const Text('My Profile', style: TextStyle(fontSize: 13)),
+            const Flexible(
+              child: Text(
+                'My Profile',
+                style: TextStyle(fontSize: 13),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
           ],
         ),
       ),
@@ -1078,9 +1217,33 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
               color: AppColors.subtext(ctx),
             ),
             const SizedBox(width: 10),
-            Text(
-              isDark ? 'Light Mode' : 'Dark Mode',
-              style: const TextStyle(fontSize: 13),
+            Flexible(
+              child: Text(
+                isDark ? 'Light Mode' : 'Dark Mode',
+                style: const TextStyle(fontSize: 13),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+      ),
+      PopupMenuItem<String>(
+        value: 'text_size',
+        height: 38,
+        child: Row(
+          children: [
+            Icon(
+              Icons.text_fields_rounded,
+              size: 17,
+              color: AppColors.subtext(ctx),
+            ),
+            const SizedBox(width: 10),
+            Flexible(
+              child: Text(
+                'Text Size: ${themeService.textScaleLabel}',
+                style: const TextStyle(fontSize: 13),
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
           ],
         ),
@@ -1096,7 +1259,13 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
               color: AppColors.subtext(ctx),
             ),
             const SizedBox(width: 10),
-            const Text('Terms & Conditions', style: TextStyle(fontSize: 13)),
+            const Flexible(
+              child: Text(
+                'Terms & Conditions',
+                style: TextStyle(fontSize: 13),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
           ],
         ),
       ),
@@ -1111,7 +1280,13 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
               color: AppColors.subtext(ctx),
             ),
             const SizedBox(width: 10),
-            const Text('Privacy Policy', style: TextStyle(fontSize: 13)),
+            const Flexible(
+              child: Text(
+                'Privacy Policy',
+                style: TextStyle(fontSize: 13),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
           ],
         ),
       ),
@@ -1127,12 +1302,15 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
               color: AppColors.heading(ctx),
             ),
             const SizedBox(width: 10),
-            Text(
-              'Sign Out',
-              style: TextStyle(
-                fontSize: 13,
-                color: AppColors.heading(ctx),
-                fontWeight: FontWeight.w600,
+            Flexible(
+              child: Text(
+                'Sign Out',
+                style: TextStyle(
+                  fontSize: 13,
+                  color: AppColors.heading(ctx),
+                  fontWeight: FontWeight.w600,
+                ),
+                overflow: TextOverflow.ellipsis,
               ),
             ),
           ],
@@ -1150,12 +1328,15 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
               color: AppColors.danger(ctx),
             ),
             const SizedBox(width: 10),
-            Text(
-              'Delete Account',
-              style: TextStyle(
-                fontSize: 13,
-                color: AppColors.danger(ctx),
-                fontWeight: FontWeight.w600,
+            Flexible(
+              child: Text(
+                'Delete Account',
+                style: TextStyle(
+                  fontSize: 13,
+                  color: AppColors.danger(ctx),
+                  fontWeight: FontWeight.w600,
+                ),
+                overflow: TextOverflow.ellipsis,
               ),
             ),
           ],
@@ -1164,71 +1345,180 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
     ];
   }
 
+  Widget _buildAccountMenuButton({
+    bool showLabel = false,
+    bool verticalCompact = false,
+    Offset offset = Offset.zero,
+  }) {
+    final Widget buttonChild;
+    if (!showLabel) {
+      buttonChild = Padding(
+        padding: const EdgeInsets.all(8),
+        child: Icon(
+          Icons.more_vert_rounded,
+          size: 20,
+          color: AppColors.subtext(context),
+        ),
+      );
+    } else if (verticalCompact) {
+      buttonChild = Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: AppColors.cardMuted(context),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: AppColors.line(context)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.more_vert_rounded,
+              size: 16,
+              color: AppColors.subtext(context),
+            ),
+            Text(
+              'Menu',
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+                color: AppColors.subtext(context),
+              ),
+            ),
+          ],
+        ),
+      );
+    } else {
+      buttonChild = Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+        decoration: BoxDecoration(
+          color: AppColors.cardMuted(context),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: AppColors.line(context)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.more_vert_rounded,
+              size: 16,
+              color: AppColors.subtext(context),
+            ),
+            const SizedBox(width: 2),
+            Text(
+              'Menu',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: AppColors.subtext(context),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Semantics(
+      button: true,
+      label: 'Account Menu',
+      child: PopupMenuButton<String>(
+        tooltip: 'Account Menu',
+        padding: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: AppColors.line(context)),
+        ),
+        offset: offset,
+        onSelected: _handleAccountMenuAction,
+        itemBuilder: _buildAccountMenuItems,
+        child: buttonChild,
+      ),
+    );
+  }
+
   Widget _buildUserFooter(bool isCompact) {
     final profile = _currentProfile;
 
     return Container(
       width: isCompact ? 76.0 : double.infinity,
-      padding: const EdgeInsets.all(12),
+      padding: EdgeInsets.all(isCompact ? 10 : 12),
       decoration: BoxDecoration(
         border: Border(
           top: BorderSide(color: AppColors.line(context), width: 1),
         ),
       ),
       child: isCompact
-          ? Center(
-              child: Tooltip(
-                message: profile?.fullName ?? 'My Profile',
-                child: InkWell(
-                  onTap: () => _navigateToIndex(3),
-                  borderRadius: BorderRadius.circular(20),
-                  child: CircleAvatar(
-                    radius: 17,
-                    backgroundColor:
-                        AppColors.brand(context).withValues(alpha: 0.12),
-                    backgroundImage: (profile?.avatarUrl != null &&
-                            profile!.avatarUrl!.isNotEmpty)
-                        ? CachedNetworkImageProvider(profile.avatarUrl!)
-                        : null,
-                    child: (profile?.avatarUrl == null ||
-                            profile!.avatarUrl!.isEmpty)
-                        ? Text(
-                            profile?.initials ?? 'OB',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.brand(context),
-                            ),
-                          )
-                        : null,
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Semantics(
+                  button: true,
+                  label: 'View ${profile?.fullName ?? 'my'} profile',
+                  excludeSemantics: true,
+                  child: Tooltip(
+                    message: profile?.fullName ?? 'My Profile',
+                    child: InkWell(
+                      onTap: () => _navigateToIndex(3),
+                      borderRadius: BorderRadius.circular(20),
+                      child: CircleAvatar(
+                        radius: 17,
+                        backgroundColor:
+                            AppColors.brand(context).withValues(alpha: 0.12),
+                        backgroundImage: (profile?.avatarUrl != null &&
+                                profile!.avatarUrl!.isNotEmpty)
+                            ? CachedNetworkImageProvider(profile.avatarUrl!)
+                            : null,
+                        child: (profile?.avatarUrl == null ||
+                                profile!.avatarUrl!.isEmpty)
+                            ? Text(
+                                profile?.initials ?? 'OB',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.brand(context),
+                                ),
+                              )
+                            : null,
+                      ),
+                    ),
                   ),
                 ),
-              ),
+                const SizedBox(height: 6),
+                _buildAccountMenuButton(
+                  showLabel: true,
+                  verticalCompact: true,
+                  offset: const Offset(68, -280),
+                ),
+              ],
             )
           : Row(
               children: [
-                InkWell(
-                  onTap: () => _navigateToIndex(3),
-                  borderRadius: BorderRadius.circular(20),
-                  child: CircleAvatar(
-                    radius: 18,
-                    backgroundColor:
-                        AppColors.brand(context).withValues(alpha: 0.12),
-                    backgroundImage: (profile?.avatarUrl != null &&
-                            profile!.avatarUrl!.isNotEmpty)
-                        ? CachedNetworkImageProvider(profile.avatarUrl!)
-                        : null,
-                    child: (profile?.avatarUrl == null ||
-                            profile!.avatarUrl!.isEmpty)
-                        ? Text(
-                            profile?.initials ?? 'OB',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.brand(context),
-                            ),
-                          )
-                        : null,
+                Semantics(
+                  button: true,
+                  label: 'View ${profile?.fullName ?? 'my'} profile',
+                  excludeSemantics: true,
+                  child: InkWell(
+                    onTap: () => _navigateToIndex(3),
+                    borderRadius: BorderRadius.circular(20),
+                    child: CircleAvatar(
+                      radius: 18,
+                      backgroundColor:
+                          AppColors.brand(context).withValues(alpha: 0.12),
+                      backgroundImage: (profile?.avatarUrl != null &&
+                              profile!.avatarUrl!.isNotEmpty)
+                          ? CachedNetworkImageProvider(profile.avatarUrl!)
+                          : null,
+                      child: (profile?.avatarUrl == null ||
+                              profile!.avatarUrl!.isEmpty)
+                          ? Text(
+                              profile?.initials ?? 'OB',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.brand(context),
+                              ),
+                            )
+                          : null,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -1264,21 +1554,9 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
                     ),
                   ),
                 ),
-                PopupMenuButton<String>(
-                  tooltip: 'Account Menu',
-                  padding: EdgeInsets.zero,
-                  icon: Icon(
-                    Icons.more_vert_rounded,
-                    size: 19,
-                    color: AppColors.muted(context),
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    side: BorderSide(color: AppColors.line(context)),
-                  ),
-                  offset: const Offset(0, -240),
-                  onSelected: _handleAccountMenuAction,
-                  itemBuilder: _buildAccountMenuItems,
+                _buildAccountMenuButton(
+                  showLabel: true,
+                  offset: const Offset(0, -280),
                 ),
               ],
             ),

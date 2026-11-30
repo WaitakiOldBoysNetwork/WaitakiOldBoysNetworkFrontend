@@ -30,6 +30,18 @@ class WaitakiOldBoysApp extends StatelessWidget {
           theme: AppTheme.lightTheme,
           darkTheme: AppTheme.darkTheme,
           themeMode: themeService.themeMode,
+          builder: (context, child) {
+            final safeChild = child ?? const SizedBox.shrink();
+            if (themeService.textScaleFactor == 1.0) {
+              return safeChild;
+            }
+            return MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                textScaler: TextScaler.linear(themeService.textScaleFactor),
+              ),
+              child: safeChild,
+            );
+          },
           scrollBehavior: const MaterialScrollBehavior().copyWith(
             dragDevices: {
               PointerDeviceKind.mouse,
