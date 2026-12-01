@@ -9,6 +9,7 @@ import '../services/auth_service.dart';
 import '../services/directory_service.dart';
 import '../services/feed_service.dart';
 import '../services/profile_service.dart';
+import '../services/supabase_service.dart';
 import '../services/theme_service.dart';
 import 'directory/directory_screen.dart';
 import 'feed/feed_screen.dart';
@@ -20,8 +21,14 @@ import 'profile/profile_screen.dart';
 
 class HomeNavigationScreen extends StatefulWidget {
   final int initialIndex;
+  @visibleForTesting
+  final int? initialPendingCount;
 
-  const HomeNavigationScreen({super.key, this.initialIndex = 0});
+  const HomeNavigationScreen({
+    super.key,
+    this.initialIndex = 0,
+    this.initialPendingCount,
+  });
 
   @override
   State<HomeNavigationScreen> createState() => _HomeNavigationScreenState();
@@ -51,6 +58,7 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
   void initState() {
     super.initState();
     _currentIndex = widget.initialIndex;
+    _pendingCount = widget.initialPendingCount ?? 0;
     _tabHistory.add(_currentIndex);
     DirectoryService.connectionsVersion.addListener(_onConnectionsChanged);
     _checkPendingRequests();
@@ -70,6 +78,9 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
   }
 
   Future<void> _checkPendingRequests() async {
+    if (widget.initialPendingCount != null && !SupabaseService.isInitialized) {
+      return;
+    }
     try {
       final count = await _directoryService.getPendingRequestCount();
       if (mounted) {
@@ -376,6 +387,11 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
             isMobile ? [_buildAccountMenuButton(showLabel: false)] : null,
       ),
       ConnectionsScreen(
+        onPendingCountChanged: (count) {
+          if (mounted && _pendingCount != count) {
+            setState(() => _pendingCount = count);
+          }
+        },
         appBarActions:
             isMobile ? [_buildAccountMenuButton(showLabel: false)] : null,
       ),
@@ -1120,17 +1136,12 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.start,
         children: [
-          Badge(
-            isLabelVisible: (badgeCount ?? 0) > 0,
-            label: Text('$badgeCount'),
-            backgroundColor: AppColors.crimson,
-            child: Icon(
-              isSelected ? activeIcon : icon,
-              color: isSelected
-                  ? AppColors.brand(context)
-                  : AppColors.subtext(context),
-              size: 21,
-            ),
+          Icon(
+            isSelected ? activeIcon : icon,
+            color: isSelected
+                ? AppColors.brand(context)
+                : AppColors.subtext(context),
+            size: 21,
           ),
           const SizedBox(width: 12),
           Expanded(

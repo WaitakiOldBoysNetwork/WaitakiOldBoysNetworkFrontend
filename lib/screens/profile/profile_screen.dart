@@ -22,6 +22,8 @@ class ProfileScreen extends StatefulWidget {
   final Connection? initialConnection;
   @visibleForTesting
   final String? currentUserIdOverride;
+  @visibleForTesting
+  final Future<void> Function(String connectionId)? onRemoveConnectionOverride;
 
   const ProfileScreen({
     super.key,
@@ -29,6 +31,7 @@ class ProfileScreen extends StatefulWidget {
     this.initialProfile,
     this.initialConnection,
     this.currentUserIdOverride,
+    this.onRemoveConnectionOverride,
   });
 
   @override
@@ -226,6 +229,68 @@ class _ProfileScreenState extends State<ProfileScreen> {
         SnackbarHelper.showError(
           context,
           'Could not update connection request. Please try again.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isResponding = false);
+    }
+  }
+
+  Future<void> _handleDisconnect({bool isCancelPending = false}) async {
+    final target = _profile;
+    final conn = _connection;
+    if (target == null || conn == null || conn.id.isEmpty) return;
+
+    if (!isCancelPending) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogCtx) => AlertDialog(
+          title: const Text('Remove connection?'),
+          content: Text(
+            'Are you sure you want to remove ${target.fullName} from your connections?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogCtx).pop(false),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.of(dialogCtx).pop(true),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.crimson,
+                foregroundColor: Colors.white,
+              ),
+              child: const Text('Remove'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+    }
+
+    setState(() => _isResponding = true);
+    try {
+      if (widget.onRemoveConnectionOverride != null) {
+        await widget.onRemoveConnectionOverride!(conn.id);
+      } else {
+        await _directoryService.removeConnection(conn.id);
+      }
+      if (!mounted) return;
+      setState(() {
+        _connection = null;
+        _connectionStatus = ConnectionStatus.none;
+      });
+      SnackbarHelper.showSuccess(
+        context,
+        isCancelPending
+            ? 'Connection request cancelled.'
+            : 'Removed ${target.fullName} from your connections.',
+      );
+    } catch (_) {
+      if (mounted) {
+        SnackbarHelper.showError(
+          context,
+          'Could not update connection right now. Please try again.',
         );
       }
     } finally {
@@ -1374,28 +1439,45 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     switch (_connectionStatus) {
       case ConnectionStatus.accepted:
-        return Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(
-            color: AppColors.success.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: AppColors.success.withValues(alpha: 0.4)),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: const [
-              Icon(Icons.check, size: 16, color: AppColors.success),
-              SizedBox(width: 6),
-              Text(
-                'Connected',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.success,
-                ),
+        return Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          alignment: WrapAlignment.end,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: AppColors.success.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(8),
+                border:
+                    Border.all(color: AppColors.success.withValues(alpha: 0.4)),
               ),
-            ],
-          ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: const [
+                  Icon(Icons.check, size: 16, color: AppColors.success),
+                  SizedBox(width: 6),
+                  Text(
+                    'Connected',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.success,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (_connection != null && _connection!.id.isNotEmpty)
+              OutlinedButton.icon(
+                onPressed: _isResponding
+                    ? null
+                    : () => _handleDisconnect(isCancelPending: false),
+                icon: const Icon(Icons.person_remove_outlined, size: 16),
+                label: const Text('Disconnect'),
+              ),
+          ],
         );
 
       case ConnectionStatus.pending:
@@ -1441,28 +1523,48 @@ class _ProfileScreenState extends State<ProfileScreen> {
           );
         }
 
-        return Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(
-            color: AppColors.warning.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: AppColors.warning.withValues(alpha: 0.4)),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: const [
-              Icon(Icons.access_time_rounded, size: 16, color: AppColors.warning),
-              SizedBox(width: 6),
-              Text(
-                'Request Sent',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.warning,
-                ),
+        return Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          alignment: WrapAlignment.end,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: AppColors.warning.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(8),
+                border:
+                    Border.all(color: AppColors.warning.withValues(alpha: 0.4)),
               ),
-            ],
-          ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: const [
+                  Icon(
+                    Icons.access_time_rounded,
+                    size: 16,
+                    color: AppColors.warning,
+                  ),
+                  SizedBox(width: 6),
+                  Text(
+                    'Request Sent',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.warning,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (_connection != null && _connection!.id.isNotEmpty)
+              TextButton(
+                onPressed: _isResponding
+                    ? null
+                    : () => _handleDisconnect(isCancelPending: true),
+                child: const Text('Cancel'),
+              ),
+          ],
         );
 
       case ConnectionStatus.rejected:

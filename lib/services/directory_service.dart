@@ -190,7 +190,54 @@ class DirectoryService {
         limit: limit,
       );
 
-  Future<Map<String, Connection>> getMyConnections({bool forceRefresh = false}) async {
+  Future<Map<String, Profile>> _fetchProfilesByIds(Iterable<String> ids) async {
+    final uniqueIds = ids
+        .map((id) => id.trim())
+        .where((id) => id.isNotEmpty)
+        .toSet()
+        .toList();
+    if (uniqueIds.isEmpty || !SupabaseService.isInitialized) return {};
+
+    final profileMap = <String, Profile>{};
+    try {
+      final firstPass = await _client
+          .from('profiles')
+          .select('*')
+          .filter('id', 'in', uniqueIds);
+      for (final p in firstPass) {
+        final profile = Profile.fromJson(p);
+        profileMap[profile.id] = profile;
+        if (profile.userId != null && profile.userId!.trim().isNotEmpty) {
+          profileMap[profile.userId!] = profile;
+        }
+      }
+    } catch (_) {}
+
+    final unresolvedIds =
+        uniqueIds.where((id) => !profileMap.containsKey(id)).toList();
+    if (unresolvedIds.isNotEmpty) {
+      try {
+        final secondPass = await _client
+            .from('profiles')
+            .select('*')
+            .filter('user_id', 'in', unresolvedIds);
+        for (final p in secondPass) {
+          final profile = Profile.fromJson(p);
+          profileMap[profile.id] = profile;
+          if (profile.userId != null && profile.userId!.trim().isNotEmpty) {
+            profileMap[profile.userId!] = profile;
+          }
+        }
+      } catch (_) {}
+    }
+
+    return profileMap;
+  }
+
+  Future<Map<String, Connection>> getMyConnections({
+    bool forceRefresh = false,
+  }) async {
+    if (!SupabaseService.isInitialized) return {};
     final userId = SupabaseService.currentUserId;
     if (userId == null) return {};
 
@@ -198,7 +245,8 @@ class DirectoryService {
         _cachedConnections != null &&
         _cachedUserId == userId &&
         _connectionsTimestamp != null &&
-        DateTime.now().difference(_connectionsTimestamp!) < _connectionsCacheDuration) {
+        DateTime.now().difference(_connectionsTimestamp!) <
+            _connectionsCacheDuration) {
       return _cachedConnections!;
     }
 
@@ -207,11 +255,25 @@ class DirectoryService {
         .select('id, requester_id, recipient_id, status, created_at, updated_at')
         .or('requester_id.eq.$userId,recipient_id.eq.$userId');
 
+    final parsed = raw.map<Connection>((item) => Connection.fromJson(item)).toList();
+    final otherIds = parsed.map((c) => c.otherUserIdFor(userId));
+    final profileMap = await _fetchProfilesByIds(otherIds);
+
     final map = <String, Connection>{};
-    for (final item in raw) {
-      final conn = Connection.fromJson(item);
-      final otherId = conn.requesterId == userId ? conn.recipientId : conn.requesterId;
-      map[otherId] = conn;
+    for (final conn in parsed) {
+      final otherId = conn.otherUserIdFor(userId);
+      final otherProfile = profileMap[otherId];
+      final hydrated = Connection(
+        id: conn.id,
+        requesterId: conn.requesterId,
+        recipientId: conn.recipientId,
+        status: conn.status,
+        createdAt: conn.createdAt,
+        updatedAt: conn.updatedAt,
+        requester: conn.requesterId == otherId ? otherProfile : conn.requester,
+        recipient: conn.recipientId == otherId ? otherProfile : conn.recipient,
+      );
+      map[otherId] = hydrated;
     }
     _cachedConnections = map;
     _cachedUserId = userId;
@@ -220,24 +282,22 @@ class DirectoryService {
   }
 
   /// Lightweight count query specifically for navigation badge.
-  /// Avoids fetching large rows or resolving requester profiles.
+  /// Lets transient network errors propagate so callers keep existing counts.
   Future<int> getPendingRequestCount() async {
+    if (!SupabaseService.isInitialized) return 0;
     final userId = SupabaseService.currentUserId;
     if (userId == null) return 0;
 
-    try {
-      final raw = await _client
-          .from('connections')
-          .select('id')
-          .eq('recipient_id', userId)
-          .eq('status', 'pending');
-      return raw.length;
-    } catch (_) {
-      return 0;
-    }
+    final raw = await _client
+        .from('connections')
+        .select('id')
+        .eq('recipient_id', userId)
+        .eq('status', 'pending');
+    return raw.length;
   }
 
   Future<List<Connection>> getPendingRequestsForMe() async {
+    if (!SupabaseService.isInitialized) return [];
     final userId = SupabaseService.currentUserId;
     if (userId == null) return [];
 
@@ -249,32 +309,13 @@ class DirectoryService {
 
     if (raw.isEmpty) return [];
 
-    final requesterIds = raw
-        .map((r) => r['requester_id']?.toString())
-        .where((id) => id != null && id.isNotEmpty)
-        .cast<String>()
-        .toList();
+    final parsed = raw.map<Connection>((json) => Connection.fromJson(json)).toList();
+    final requesterIds = parsed
+        .map((c) => c.requesterId)
+        .where((id) => id.isNotEmpty);
+    final profileMap = await _fetchProfilesByIds(requesterIds);
 
-    final profileMap = <String, Profile>{};
-    if (requesterIds.isNotEmpty) {
-      try {
-        final profilesRes = await _client
-            .from('profiles')
-            .select(
-              'id, user_id, first_name, last_name, headline, avatar_url, house, grad_year',
-            )
-            .filter('id', 'in', requesterIds);
-
-        for (final p in profilesRes) {
-          final profile = Profile.fromJson(p);
-          profileMap[profile.id] = profile;
-          if (profile.userId != null) profileMap[profile.userId!] = profile;
-        }
-      } catch (_) {}
-    }
-
-    return raw.map<Connection>((json) {
-      final conn = Connection.fromJson(json);
+    return parsed.map<Connection>((conn) {
       final requester = profileMap[conn.requesterId];
       return Connection(
         id: conn.id,
@@ -308,6 +349,15 @@ class DirectoryService {
       'status': status.toDbString(),
       'updated_at': DateTime.now().toIso8601String(),
     }).eq('id', connectionId);
+    invalidateConnectionsCache();
+  }
+
+  /// Removes an accepted connection or cancels an outgoing pending request.
+  Future<void> removeConnection(String connectionId) async {
+    final userId = SupabaseService.currentUserId;
+    if (userId == null) throw Exception('Must be logged in to update connections');
+
+    await _client.from('connections').delete().eq('id', connectionId);
     invalidateConnectionsCache();
   }
 }

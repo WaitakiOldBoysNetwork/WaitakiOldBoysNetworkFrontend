@@ -1,17 +1,41 @@
-import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../core/utils/date_formatter.dart';
 import '../../core/utils/responsive.dart';
 import '../../core/utils/snackbar_helper.dart';
 import '../../models/connection.dart';
+import '../../models/profile.dart';
 import '../../services/directory_service.dart';
+import '../../services/supabase_service.dart';
+import '../profile/profile_screen.dart';
 
 class ConnectionsScreen extends StatefulWidget {
   final List<Widget>? appBarActions;
+  final ValueChanged<int>? onPendingCountChanged;
+  @visibleForTesting
+  final List<Connection>? initialPendingRequests;
+  @visibleForTesting
+  final Map<String, Connection>? initialConnections;
+  @visibleForTesting
+  final String? currentUserIdOverride;
+  @visibleForTesting
+  final Future<void> Function(String connectionId, ConnectionStatus status)?
+      onRespondOverride;
+  @visibleForTesting
+  final Future<void> Function(String connectionId)? onRemoveOverride;
 
-  const ConnectionsScreen({super.key, this.appBarActions});
+  const ConnectionsScreen({
+    super.key,
+    this.appBarActions,
+    this.onPendingCountChanged,
+    this.initialPendingRequests,
+    this.initialConnections,
+    this.currentUserIdOverride,
+    this.onRespondOverride,
+    this.onRemoveOverride,
+  });
 
   @override
   State<ConnectionsScreen> createState() => _ConnectionsScreenState();
@@ -25,75 +49,261 @@ class _ConnectionsScreenState extends State<ConnectionsScreen>
   List<Connection> _pendingRequests = [];
   Map<String, Connection> _myConnections = {};
   bool _isLoading = true;
+  String? _errorMessage;
   final Set<String> _processingIds = {};
+  int _lastHandledConnectionsVersion =
+      DirectoryService.connectionsVersion.value;
+
+  String? get _effectiveCurrentUserId =>
+      widget.currentUserIdOverride ?? SupabaseService.currentUserId;
+
+  bool get _hasTestFixtures =>
+      !SupabaseService.isInitialized &&
+      (widget.initialPendingRequests != null ||
+          widget.initialConnections != null);
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
-    _loadData();
+    _tabController = TabController(length: 3, vsync: this);
+    DirectoryService.connectionsVersion.addListener(_onConnectionsChanged);
+    if (_hasTestFixtures) {
+      _pendingRequests =
+          List<Connection>.from(widget.initialPendingRequests ?? const []);
+      _myConnections =
+          Map<String, Connection>.from(widget.initialConnections ?? const {});
+      _isLoading = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          widget.onPendingCountChanged?.call(_pendingRequests.length);
+        }
+      });
+    } else {
+      _loadData();
+    }
   }
 
   @override
   void dispose() {
+    DirectoryService.connectionsVersion.removeListener(_onConnectionsChanged);
     _tabController.dispose();
     super.dispose();
   }
 
+  void _onConnectionsChanged() {
+    final currentVersion = DirectoryService.connectionsVersion.value;
+    if (!mounted ||
+        _hasTestFixtures ||
+        currentVersion == _lastHandledConnectionsVersion) {
+      return;
+    }
+    _lastHandledConnectionsVersion = currentVersion;
+    _loadData();
+  }
+
   Future<void> _loadData() async {
-    setState(() => _isLoading = true);
+    if (_hasTestFixtures) {
+      setState(() {
+        _isLoading = false;
+        _errorMessage = null;
+      });
+      widget.onPendingCountChanged?.call(_pendingRequests.length);
+      return;
+    }
+
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
     try {
       final results = await Future.wait([
         _directoryService.getPendingRequestsForMe(),
-        _directoryService.getMyConnections(),
+        _directoryService.getMyConnections(forceRefresh: true),
       ]);
 
-      if (mounted) {
-        setState(() {
-          _pendingRequests = results[0] as List<Connection>;
-          _myConnections = results[1] as Map<String, Connection>;
-          _isLoading = false;
-        });
+      if (!mounted) return;
+      final pending = results[0] as List<Connection>;
+      final conns = results[1] as Map<String, Connection>;
+      setState(() {
+        _pendingRequests = pending;
+        _myConnections = conns;
+        _isLoading = false;
+        _lastHandledConnectionsVersion =
+            DirectoryService.connectionsVersion.value;
+      });
+      if (SupabaseService.isInitialized || widget.initialPendingRequests != null) {
+        widget.onPendingCountChanged?.call(pending.length);
       }
-    } catch (e) {
-      if (mounted) {
-        setState(() => _isLoading = false);
-      }
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _errorMessage =
+            'Could not load your network right now. Please check your connection and try again.';
+        _isLoading = false;
+      });
     }
   }
 
   Future<void> _handleResponse(
-    String connectionId,
+    Connection conn,
     ConnectionStatus status,
   ) async {
-    setState(() => _processingIds.add(connectionId));
+    setState(() => _processingIds.add(conn.id));
 
     try {
-      await _directoryService.respondToConnectionRequest(
-        connectionId: connectionId,
-        status: status,
+      if (widget.onRespondOverride != null) {
+        await widget.onRespondOverride!(conn.id, status);
+      } else {
+        await _directoryService.respondToConnectionRequest(
+          connectionId: conn.id,
+          status: status,
+        );
+      }
+
+      if (!mounted) return;
+      setState(() {
+        _pendingRequests.removeWhere((c) => c.id == conn.id);
+        final otherId = conn.otherUserIdFor(_effectiveCurrentUserId);
+        if (status == ConnectionStatus.accepted) {
+          _myConnections[otherId] = Connection(
+            id: conn.id,
+            requesterId: conn.requesterId,
+            recipientId: conn.recipientId,
+            status: ConnectionStatus.accepted,
+            createdAt: conn.createdAt,
+            updatedAt: DateTime.now(),
+            requester: conn.requester,
+            recipient: conn.recipient,
+          );
+        } else {
+          _myConnections.removeWhere((_, c) => c.id == conn.id);
+        }
+      });
+      widget.onPendingCountChanged?.call(_pendingRequests.length);
+
+      SnackbarHelper.showSuccess(
+        context,
+        status == ConnectionStatus.accepted
+            ? 'Connection accepted!'
+            : 'Request ignored.',
       );
 
-      if (mounted) {
-        SnackbarHelper.showSuccess(
-          context,
-          status == ConnectionStatus.accepted
-              ? 'Connection accepted!'
-              : 'Request ignored.',
-        );
-        _loadData();
+      if (!_hasTestFixtures) {
+        await _loadData();
       }
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
-        SnackbarHelper.showError(context, 'Failed to update request: $e');
+        SnackbarHelper.showError(
+          context,
+          'Could not update request right now. Please try again.',
+        );
       }
     } finally {
-      if (mounted) setState(() => _processingIds.remove(connectionId));
+      if (mounted) setState(() => _processingIds.remove(conn.id));
     }
   }
 
+  Future<void> _confirmAndRemoveConnection(
+    Connection conn,
+    Profile? otherProfile,
+  ) async {
+    final name = otherProfile?.fullName ?? 'this Old Boy';
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        title: const Text('Remove connection?'),
+        content: Text(
+          'Are you sure you want to remove $name from your connections?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.crimson,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Remove'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    await _removeConnection(
+      conn,
+      successMessage: 'Removed $name from your connections.',
+    );
+  }
+
+  Future<void> _removeConnection(
+    Connection conn, {
+    required String successMessage,
+  }) async {
+    setState(() => _processingIds.add(conn.id));
+    try {
+      if (widget.onRemoveOverride != null) {
+        await widget.onRemoveOverride!(conn.id);
+      } else {
+        await _directoryService.removeConnection(conn.id);
+      }
+      if (!mounted) return;
+      setState(() {
+        _pendingRequests.removeWhere((c) => c.id == conn.id);
+        _myConnections.removeWhere((_, c) => c.id == conn.id);
+      });
+      widget.onPendingCountChanged?.call(_pendingRequests.length);
+      SnackbarHelper.showSuccess(context, successMessage);
+      if (!_hasTestFixtures) {
+        await _loadData();
+      }
+    } catch (_) {
+      if (mounted) {
+        SnackbarHelper.showError(
+          context,
+          'Could not update connection right now. Please try again.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _processingIds.remove(conn.id));
+    }
+  }
+
+  void _openProfile(Connection conn, Profile? otherProfile) {
+    final otherId = otherProfile?.userId ??
+        otherProfile?.id ??
+        conn.otherUserIdFor(_effectiveCurrentUserId);
+    if (otherId.isEmpty) return;
+
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ProfileScreen(
+          userId: otherId,
+          initialProfile: otherProfile,
+          initialConnection: conn,
+          currentUserIdOverride: widget.currentUserIdOverride,
+        ),
+      ),
+    );
+  }
+
+  List<Connection> get _sentRequests {
+    final uid = _effectiveCurrentUserId;
+    return _myConnections.values.where((c) => c.isOutgoingFor(uid)).toList();
+  }
+
+  List<Connection> get _acceptedConnections => _myConnections.values
+      .where((c) => c.status == ConnectionStatus.accepted)
+      .toList();
+
   @override
   Widget build(BuildContext context) {
+    final sentCount = _sentRequests.length;
+
     return Scaffold(
       backgroundColor: AppColors.bg(context),
       appBar: AppBar(
@@ -101,38 +311,56 @@ class _ConnectionsScreenState extends State<ConnectionsScreen>
           'My Network',
           style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
         ),
-        actions: widget.appBarActions,
+        actions: [
+          IconButton(
+            onPressed: _isLoading ? null : _loadData,
+            icon: const Icon(Icons.refresh),
+            tooltip: 'Refresh network',
+          ),
+          ...?widget.appBarActions,
+        ],
         bottom: TabBar(
           controller: _tabController,
           labelColor: AppColors.brand(context),
           unselectedLabelColor: AppColors.subtext(context),
           indicatorColor: AppColors.brand(context),
           indicatorWeight: 3,
+          labelPadding: const EdgeInsets.symmetric(horizontal: 6),
           tabs: [
             Tab(
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text('Invitations'),
+                  const Flexible(
+                    child: Text(
+                      'Invitations',
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
                   if (_pendingRequests.isNotEmpty) ...[
-                    const SizedBox(width: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.crimson,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Text(
-                        '${_pendingRequests.length}',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
+                    const SizedBox(width: 5),
+                    _buildTabCountPill(
+                      '${_pendingRequests.length}',
+                      color: AppColors.crimson,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            Tab(
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Flexible(
+                    child: Text('Sent', overflow: TextOverflow.ellipsis),
+                  ),
+                  if (sentCount > 0) ...[
+                    const SizedBox(width: 5),
+                    _buildTabCountPill(
+                      '$sentCount',
+                      color: AppColors.navyLight,
                     ),
                   ],
                 ],
@@ -151,33 +379,113 @@ class _ConnectionsScreenState extends State<ConnectionsScreen>
                     color: AppColors.brand(context),
                   ),
                 )
-              : TabBarView(
-                  controller: _tabController,
-                  children: [_buildPendingTab(), _buildConnectionsTab()],
-                ),
+              : _errorMessage != null
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.wifi_off_rounded,
+                              size: 44,
+                              color: AppColors.muted(context),
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              _errorMessage!,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: AppColors.subtext(context),
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            ElevatedButton.icon(
+                              onPressed: _loadData,
+                              icon: const Icon(Icons.refresh, size: 18),
+                              label: const Text('Retry'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  : TabBarView(
+                      controller: _tabController,
+                      children: [
+                        _buildPendingTab(),
+                        _buildSentTab(),
+                        _buildConnectionsTab(),
+                      ],
+                    ),
         ),
       ),
+    );
+  }
+
+  Widget _buildTabCountPill(String text, {required Color color}) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Text(
+        text,
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 10.5,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAvatar(Profile? profile, {double radius = 22}) {
+    return CircleAvatar(
+      radius: radius,
+      backgroundColor: AppColors.brand(context).withValues(alpha: 0.12),
+      backgroundImage:
+          (profile?.avatarUrl != null && profile!.avatarUrl!.isNotEmpty)
+              ? CachedNetworkImageProvider(profile.avatarUrl!)
+              : null,
+      child: (profile?.avatarUrl == null || profile!.avatarUrl!.isEmpty)
+          ? Text(
+              profile?.initials ?? 'OB',
+              style: TextStyle(
+                fontSize: radius >= 24 ? 14 : 13,
+                fontWeight: FontWeight.bold,
+                color: AppColors.brand(context),
+              ),
+            )
+          : null,
     );
   }
 
   Widget _buildPendingTab() {
     if (_pendingRequests.isEmpty) {
       return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.inbox_outlined,
-                size: 48, color: AppColors.muted(context)),
-            const SizedBox(height: 12),
-            Text(
-              'No pending connection requests',
-              style: TextStyle(
-                fontSize: 15,
-                color: AppColors.subtext(context),
-                fontWeight: FontWeight.w500,
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                Icons.inbox_outlined,
+                size: 48,
+                color: AppColors.muted(context),
               ),
-            ),
-          ],
+              const SizedBox(height: 12),
+              Text(
+                'No pending connection requests',
+                style: TextStyle(
+                  fontSize: 15,
+                  color: AppColors.subtext(context),
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
         ),
       );
     }
@@ -192,130 +500,113 @@ class _ConnectionsScreenState extends State<ConnectionsScreen>
         itemCount: _pendingRequests.length,
         itemBuilder: (context, index) {
           final conn = _pendingRequests[index];
-          final requester = conn.requester;
+          final requester = conn.otherProfileFor(_effectiveCurrentUserId);
           final isProcessing = _processingIds.contains(conn.id);
 
           return Card(
-            child: Padding(
-              padding: EdgeInsets.all(isMobile ? 14 : 16),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  CircleAvatar(
-                    radius: isMobile ? 22 : 24,
-                    backgroundColor: AppColors.brand(context).withValues(
-                      alpha: 0.12,
-                    ),
-                    backgroundImage:
-                        (requester?.avatarUrl != null &&
-                            requester!.avatarUrl!.isNotEmpty)
-                        ? CachedNetworkImageProvider(requester.avatarUrl!)
-                        : null,
-                    child:
-                        (requester?.avatarUrl == null ||
-                            requester!.avatarUrl!.isEmpty)
-                        ? Text(
-                            requester?.initials ?? 'OB',
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.brand(context),
-                            ),
-                          )
-                        : null,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          requester?.fullName ?? 'Old Boy Member',
-                          style: TextStyle(
-                            fontSize: 15.5,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.heading(context),
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        if (requester?.gradYear != null) ...[
-                          const SizedBox(height: 2),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(14),
+              onTap: () => _openProfile(conn, requester),
+              child: Padding(
+                padding: EdgeInsets.all(isMobile ? 14 : 16),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildAvatar(requester, radius: isMobile ? 22 : 24),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
                           Text(
-                            DateFormatter.formatGradYear(requester?.gradYear),
+                            requester?.fullName ?? 'Old Boy Member',
                             style: TextStyle(
-                              fontSize: 12,
-                              color: AppColors.isDark(context)
-                                  ? AppColors.goldAccent
-                                  : AppColors.goldDark,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                        if (requester?.headline != null) ...[
-                          const SizedBox(height: 2),
-                          Text(
-                            requester!.headline!,
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              color: AppColors.subtext(context),
+                              fontSize: 15.5,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.heading(context),
                             ),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                           ),
-                        ],
-                        const SizedBox(height: 12),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            ElevatedButton(
-                              onPressed: isProcessing
-                                  ? null
-                                  : () => _handleResponse(
-                                      conn.id,
-                                      ConnectionStatus.accepted,
-                                    ),
-                              style: ElevatedButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 8,
-                                ),
-                                visualDensity: VisualDensity.compact,
+                          if (requester?.gradYear != null) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              DateFormatter.formatGradYear(requester?.gradYear),
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: AppColors.isDark(context)
+                                    ? AppColors.goldAccent
+                                    : AppColors.goldDark,
+                                fontWeight: FontWeight.w600,
                               ),
-                              child: isProcessing
-                                  ? const SizedBox(
-                                      width: 14,
-                                      height: 14,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        color: Colors.white,
-                                      ),
-                                    )
-                                  : const Text('Accept'),
-                            ),
-                            OutlinedButton(
-                              onPressed: isProcessing
-                                  ? null
-                                  : () => _handleResponse(
-                                      conn.id,
-                                      ConnectionStatus.rejected,
-                                    ),
-                              style: OutlinedButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 8,
-                                ),
-                                visualDensity: VisualDensity.compact,
-                              ),
-                              child: const Text('Ignore'),
                             ),
                           ],
-                        ),
-                      ],
+                          if (requester?.headline != null &&
+                              requester!.headline!.trim().isNotEmpty) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              requester.headline!,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: AppColors.subtext(context),
+                              ),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                          const SizedBox(height: 12),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              ElevatedButton(
+                                onPressed: isProcessing
+                                    ? null
+                                    : () => _handleResponse(
+                                          conn,
+                                          ConnectionStatus.accepted,
+                                        ),
+                                style: ElevatedButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                    vertical: 8,
+                                  ),
+                                  visualDensity: VisualDensity.compact,
+                                ),
+                                child: isProcessing
+                                    ? const SizedBox(
+                                        width: 14,
+                                        height: 14,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: Colors.white,
+                                        ),
+                                      )
+                                    : const Text('Accept'),
+                              ),
+                              OutlinedButton(
+                                onPressed: isProcessing
+                                    ? null
+                                    : () => _handleResponse(
+                                          conn,
+                                          ConnectionStatus.rejected,
+                                        ),
+                                style: OutlinedButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                    vertical: 8,
+                                  ),
+                                  visualDensity: VisualDensity.compact,
+                                ),
+                                child: const Text('Ignore'),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           );
@@ -324,129 +615,335 @@ class _ConnectionsScreenState extends State<ConnectionsScreen>
     );
   }
 
-  Widget _buildConnectionsTab() {
-    final acceptedList = _myConnections.values
-        .where((c) => c.status == ConnectionStatus.accepted)
-        .toList();
+  Widget _buildSentTab() {
+    final sentList = _sentRequests;
 
-    if (acceptedList.isEmpty) {
+    if (sentList.isEmpty) {
       return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.handshake_outlined,
-              size: 48,
-              color: AppColors.muted(context),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'No active connections yet.',
-              style: TextStyle(
-                fontSize: 15,
-                color: AppColors.subtext(context),
-                fontWeight: FontWeight.w500,
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                Icons.outbox_outlined,
+                size: 48,
+                color: AppColors.muted(context),
               ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'Explore the Directory to connect with Old Boys!',
-              style: TextStyle(fontSize: 13, color: AppColors.muted(context)),
-            ),
-          ],
+              const SizedBox(height: 12),
+              Text(
+                'No sent connection requests',
+                style: TextStyle(
+                  fontSize: 15,
+                  color: AppColors.subtext(context),
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Requests you send from the Feed or Directory appear here.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 13,
+                  color: AppColors.muted(context),
+                ),
+              ),
+            ],
+          ),
         ),
       );
     }
 
     final isMobile = Responsive.isMobile(context);
 
-    return ListView.builder(
-      padding: EdgeInsets.all(isMobile ? 12 : 16),
-      itemCount: acceptedList.length,
-      itemBuilder: (context, index) {
-        final conn = acceptedList[index];
-        final otherProfile = conn.requester ?? conn.recipient;
+    return RefreshIndicator(
+      onRefresh: _loadData,
+      color: AppColors.brand(context),
+      child: ListView.builder(
+        padding: EdgeInsets.all(isMobile ? 12 : 16),
+        itemCount: sentList.length,
+        itemBuilder: (context, index) {
+          final conn = sentList[index];
+          final otherProfile = conn.otherProfileFor(_effectiveCurrentUserId);
+          final isProcessing = _processingIds.contains(conn.id);
 
-        return Card(
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Row(
-              children: [
-                CircleAvatar(
-                  radius: 22,
-                  backgroundColor: AppColors.brand(context).withValues(
-                    alpha: 0.12,
-                  ),
-                  backgroundImage:
-                      (otherProfile?.avatarUrl != null &&
-                          otherProfile!.avatarUrl!.isNotEmpty)
-                      ? CachedNetworkImageProvider(otherProfile.avatarUrl!)
-                      : null,
-                  child:
-                      (otherProfile?.avatarUrl == null ||
-                          otherProfile!.avatarUrl!.isEmpty)
-                      ? Text(
-                          otherProfile?.initials ?? 'OB',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.brand(context),
-                          ),
-                        )
-                      : null,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        otherProfile?.fullName ?? 'Connected Old Boy',
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.heading(context),
+          return Card(
+            child: InkWell(
+              borderRadius: BorderRadius.circular(14),
+              onTap: () => _openProfile(conn, otherProfile),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildAvatar(otherProfile),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _buildMemberSummary(otherProfile),
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      if (otherProfile?.headline != null)
-                        Text(
-                          otherProfile!.headline!,
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            color: AppColors.subtext(context),
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.success.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: const Text(
-                    'Connected',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.success,
+                        if (!isMobile) ...[
+                          const SizedBox(width: 8),
+                          _buildSentActions(conn, isProcessing),
+                        ],
+                      ],
                     ),
-                  ),
+                    if (isMobile) ...[
+                      const SizedBox(height: 10),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: _buildSentActions(conn, isProcessing),
+                      ),
+                    ],
+                  ],
                 ),
-              ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildSentActions(Connection conn, bool isProcessing) {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 6,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(
+            color: AppColors.warning.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: const Text(
+            'Pending',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: AppColors.warning,
             ),
           ),
-        );
-      },
+        ),
+        OutlinedButton(
+          onPressed: isProcessing
+              ? null
+              : () => _removeConnection(
+                    conn,
+                    successMessage: 'Connection request cancelled.',
+                  ),
+          style: OutlinedButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            visualDensity: VisualDensity.compact,
+          ),
+          child: isProcessing
+              ? const SizedBox(
+                  width: 14,
+                  height: 14,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Text('Cancel Request'),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildConnectionsTab() {
+    final acceptedList = _acceptedConnections;
+
+    if (acceptedList.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                Icons.handshake_outlined,
+                size: 48,
+                color: AppColors.muted(context),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'No active connections yet.',
+                style: TextStyle(
+                  fontSize: 15,
+                  color: AppColors.subtext(context),
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Explore the Directory to connect with Old Boys!',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 13, color: AppColors.muted(context)),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final isMobile = Responsive.isMobile(context);
+
+    return RefreshIndicator(
+      onRefresh: _loadData,
+      color: AppColors.brand(context),
+      child: ListView.builder(
+        padding: EdgeInsets.all(isMobile ? 12 : 16),
+        itemCount: acceptedList.length,
+        itemBuilder: (context, index) {
+          final conn = acceptedList[index];
+          final otherProfile = conn.otherProfileFor(_effectiveCurrentUserId);
+          final isProcessing = _processingIds.contains(conn.id);
+
+          return Card(
+            child: InkWell(
+              borderRadius: BorderRadius.circular(14),
+              onTap: () => _openProfile(conn, otherProfile),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildAvatar(otherProfile),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _buildMemberSummary(otherProfile),
+                        ),
+                        if (!isMobile) ...[
+                          const SizedBox(width: 8),
+                          _buildConnectedActions(
+                            conn,
+                            otherProfile,
+                            isProcessing,
+                          ),
+                        ],
+                      ],
+                    ),
+                    if (isMobile) ...[
+                      const SizedBox(height: 10),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: _buildConnectedActions(
+                          conn,
+                          otherProfile,
+                          isProcessing,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildMemberSummary(Profile? profile) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(
+              profile?.fullName ?? 'Waitaki Old Boy',
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: AppColors.heading(context),
+              ),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+            if (profile?.gradYear != null)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: AppColors.brand(context).withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  DateFormatter.shortGradYear(profile?.gradYear),
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.brand(context),
+                  ),
+                ),
+              ),
+          ],
+        ),
+        if (profile?.headline != null &&
+            profile!.headline!.trim().isNotEmpty) ...[
+          const SizedBox(height: 2),
+          Text(
+            profile.headline!,
+            style: TextStyle(
+              fontSize: 12.5,
+              color: AppColors.subtext(context),
+            ),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildConnectedActions(
+    Connection conn,
+    Profile? otherProfile,
+    bool isProcessing,
+  ) {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 6,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(
+            color: AppColors.success.withValues(alpha: 0.1),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: const Text(
+            'Connected',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: AppColors.success,
+            ),
+          ),
+        ),
+        OutlinedButton(
+          onPressed: isProcessing
+              ? null
+              : () => _confirmAndRemoveConnection(conn, otherProfile),
+          style: OutlinedButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            visualDensity: VisualDensity.compact,
+          ),
+          child: isProcessing
+              ? const SizedBox(
+                  width: 14,
+                  height: 14,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Text('Remove'),
+        ),
+      ],
     );
   }
 }

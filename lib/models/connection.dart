@@ -55,6 +55,14 @@ class Connection {
       status == ConnectionStatus.pending &&
       requesterId == userId;
 
+  String otherUserIdFor(String? currentUserId) =>
+      requesterId == currentUserId ? recipientId : requesterId;
+
+  Profile? otherProfileFor(String? currentUserId) {
+    if (requesterId == currentUserId) return recipient ?? requester;
+    return requester ?? recipient;
+  }
+
   factory Connection.fromJson(Map<String, dynamic> json) {
     Profile? reqProfile;
     Profile? recProfile;
