@@ -226,6 +226,7 @@ void main() {
 
       final longProfile = Profile(
         id: 'ob-long',
+        userId: 'ob-long',
         firstName: 'Alexander',
         lastName: 'Bartholomew-Featherstonehaugh',
         gradYear: 2015,

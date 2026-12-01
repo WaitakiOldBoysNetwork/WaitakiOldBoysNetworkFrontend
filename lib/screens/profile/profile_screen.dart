@@ -19,8 +19,17 @@ import 'edit_profile_screen.dart';
 class ProfileScreen extends StatefulWidget {
   final String? userId;
   final Profile? initialProfile;
+  final Connection? initialConnection;
+  @visibleForTesting
+  final String? currentUserIdOverride;
 
-  const ProfileScreen({super.key, this.userId, this.initialProfile});
+  const ProfileScreen({
+    super.key,
+    this.userId,
+    this.initialProfile,
+    this.initialConnection,
+    this.currentUserIdOverride,
+  });
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -33,14 +42,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
   final _picker = ImagePicker();
 
   Profile? _profile;
+  Connection? _connection;
   bool _isLoading = true;
   bool _isUploadingAvatar = false;
   bool _isUploadingBanner = false;
   bool _isConnecting = false;
+  bool _isResponding = false;
   ConnectionStatus _connectionStatus = ConnectionStatus.none;
 
+  String? get _effectiveCurrentUserId =>
+      widget.currentUserIdOverride ?? SupabaseService.currentUserId;
+
   bool get _isSelf {
-    final currentUserId = SupabaseService.currentUserId;
+    final currentUserId = _effectiveCurrentUserId;
     if (widget.userId == null && widget.initialProfile == null) return true;
     final targetId = widget.userId ?? widget.initialProfile?.userId ?? widget.initialProfile?.id;
     return targetId != null && targetId == currentUserId;
@@ -53,6 +67,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
       _profile = widget.initialProfile;
       _isLoading = false;
     }
+    if (widget.initialConnection != null) {
+      _connection = widget.initialConnection;
+      _connectionStatus = widget.initialConnection!.status;
+    }
     _loadProfile();
   }
 
@@ -60,10 +78,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void didUpdateWidget(covariant ProfileScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.initialProfile != oldWidget.initialProfile ||
-        widget.userId != oldWidget.userId) {
+        widget.userId != oldWidget.userId ||
+        widget.initialConnection != oldWidget.initialConnection) {
       if (widget.initialProfile != null) {
         _profile = widget.initialProfile;
         _isLoading = false;
+      }
+      if (widget.initialConnection != null) {
+        _connection = widget.initialConnection;
+        _connectionStatus = widget.initialConnection!.status;
       }
       _loadProfile();
     }
@@ -101,7 +124,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
             }
             final key = _profile?.userId ?? _profile?.id ?? targetId;
             final conn = conns[key] ?? conns[_profile?.id];
-            _connectionStatus = conn?.status ?? ConnectionStatus.none;
+            if (conn != null) {
+              _connection = conn;
+              _connectionStatus = conn.status;
+            } else if (conns.isNotEmpty) {
+              _connection = null;
+              _connectionStatus = ConnectionStatus.none;
+            }
             _isLoading = false;
           });
         }
@@ -114,7 +143,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Future<void> _handleConnect() async {
     final target = _profile;
     if (target == null) return;
-    final targetId = target.userId ?? target.id;
+    if (!target.isRegisteredAccount) {
+      SnackbarHelper.showInfo(
+        context,
+        '${target.fullName} has not joined the app yet.',
+      );
+      return;
+    }
+    final targetId = target.userId!;
 
     setState(() => _isConnecting = true);
     try {
@@ -122,6 +158,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (mounted) {
         setState(() {
           _connectionStatus = ConnectionStatus.pending;
+          _connection = Connection(
+            id: _connection?.id ?? '',
+            requesterId: _effectiveCurrentUserId ?? '',
+            recipientId: targetId,
+            status: ConnectionStatus.pending,
+          );
         });
         SnackbarHelper.showSuccess(
           context,
@@ -130,10 +172,64 @@ class _ProfileScreenState extends State<ProfileScreen> {
       }
     } catch (e) {
       if (mounted) {
-        SnackbarHelper.showError(context, 'Failed to connect: $e');
+        if (DirectoryService.isDuplicateConnectionError(e)) {
+          SnackbarHelper.showInfo(
+            context,
+            'Connection request already pending or sent.',
+          );
+          await _loadProfile();
+        } else {
+          SnackbarHelper.showError(
+            context,
+            'Could not send connection request right now. Please try again.',
+          );
+        }
       }
     } finally {
       if (mounted) setState(() => _isConnecting = false);
+    }
+  }
+
+  Future<void> _handleRespond(ConnectionStatus decision) async {
+    final target = _profile;
+    final conn = _connection;
+    if (target == null || conn == null || conn.id.isEmpty) return;
+
+    setState(() => _isResponding = true);
+    try {
+      await _directoryService.respondToConnectionRequest(
+        connectionId: conn.id,
+        status: decision,
+      );
+      if (!mounted) return;
+      setState(() {
+        _connectionStatus = decision;
+        _connection = Connection(
+          id: conn.id,
+          requesterId: conn.requesterId,
+          recipientId: conn.recipientId,
+          status: decision,
+          createdAt: conn.createdAt,
+          updatedAt: DateTime.now(),
+          requester: conn.requester,
+          recipient: conn.recipient,
+        );
+      });
+      SnackbarHelper.showSuccess(
+        context,
+        decision == ConnectionStatus.accepted
+            ? 'You are now connected with ${target.fullName}!'
+            : 'Invitation from ${target.fullName} ignored.',
+      );
+    } catch (e) {
+      if (mounted) {
+        SnackbarHelper.showError(
+          context,
+          'Could not update connection request. Please try again.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isResponding = false);
     }
   }
 
@@ -776,31 +872,38 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   ),
 
                                   // Action Button (Edit or Connect)
-                                  if (isSelf)
-                                    OutlinedButton.icon(
-                                      onPressed: () async {
-                                        if (profile != null) {
-                                          final updated = await Navigator.push(
-                                            context,
-                                            MaterialPageRoute(
-                                              builder: (_) => EditProfileScreen(
-                                                profile: profile,
+                                  const SizedBox(width: 12),
+                                  Flexible(
+                                    child: Align(
+                                      alignment: Alignment.centerRight,
+                                      child: isSelf
+                                          ? OutlinedButton.icon(
+                                              onPressed: () async {
+                                                if (profile != null) {
+                                                  final updated =
+                                                      await Navigator.push(
+                                                    context,
+                                                    MaterialPageRoute(
+                                                      builder: (_) =>
+                                                          EditProfileScreen(
+                                                        profile: profile,
+                                                      ),
+                                                    ),
+                                                  );
+                                                  if (updated == true) {
+                                                    _loadProfile();
+                                                  }
+                                                }
+                                              },
+                                              icon: const Icon(
+                                                Icons.edit_outlined,
+                                                size: 16,
                                               ),
-                                            ),
-                                          );
-                                          if (updated == true) {
-                                            _loadProfile();
-                                          }
-                                        }
-                                      },
-                                      icon: const Icon(
-                                        Icons.edit_outlined,
-                                        size: 16,
-                                      ),
-                                      label: const Text('Edit Profile'),
-                                    )
-                                  else
-                                    _buildOtherUserActionButton(),
+                                              label: const Text('Edit Profile'),
+                                            )
+                                          : _buildOtherUserActionButton(),
+                                    ),
+                                  ),
                                 ],
                               ),
                             ),
@@ -1235,6 +1338,40 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _buildOtherUserActionButton() {
+    final profile = _profile;
+    if (profile != null && !profile.isRegisteredAccount) {
+      return Tooltip(
+        message: 'This Old Boy has not created an account yet',
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: AppColors.cardMuted(context),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: AppColors.line(context)),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.person_outline,
+                size: 16,
+                color: AppColors.subtext(context),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                'Not yet joined',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.subtext(context),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     switch (_connectionStatus) {
       case ConnectionStatus.accepted:
         return Container(
@@ -1262,6 +1399,48 @@ class _ProfileScreenState extends State<ProfileScreen> {
         );
 
       case ConnectionStatus.pending:
+        final isIncoming =
+            _connection?.isIncomingFor(_effectiveCurrentUserId) ?? false;
+        if (isIncoming) {
+          return Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            alignment: WrapAlignment.end,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              OutlinedButton(
+                onPressed: _isResponding
+                    ? null
+                    : () => _handleRespond(ConnectionStatus.rejected),
+                child: const Text('Ignore'),
+              ),
+              ElevatedButton(
+                onPressed: _isResponding
+                    ? null
+                    : () => _handleRespond(ConnectionStatus.accepted),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.navyPrimary,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 10,
+                  ),
+                ),
+                child: _isResponding
+                    ? const SizedBox(
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Text('Accept'),
+              ),
+            ],
+          );
+        }
+
         return Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
@@ -1275,7 +1454,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               Icon(Icons.access_time_rounded, size: 16, color: AppColors.warning),
               SizedBox(width: 6),
               Text(
-                'Request Pending',
+                'Request Sent',
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.bold,

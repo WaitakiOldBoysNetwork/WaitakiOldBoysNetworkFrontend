@@ -50,6 +50,15 @@ class Profile {
     this.createdAt,
   });
 
+  bool get isRegisteredAccount =>
+      userId != null && userId!.trim().isNotEmpty;
+
+  bool get hasDisplayName {
+    final hasFirst = (firstName ?? '').trim().isNotEmpty;
+    final hasLast = (lastName ?? '').trim().isNotEmpty;
+    return (hasFirst || hasLast) && fullName.trim().toLowerCase() != 'old boy';
+  }
+
   String get fullName {
     final first = (firstName ?? '').trim();
     final last = (lastName ?? '').trim();

@@ -45,6 +45,16 @@ class Connection {
     this.recipient,
   });
 
+  bool isIncomingFor(String? userId) =>
+      userId != null &&
+      status == ConnectionStatus.pending &&
+      recipientId == userId;
+
+  bool isOutgoingFor(String? userId) =>
+      userId != null &&
+      status == ConnectionStatus.pending &&
+      requesterId == userId;
+
   factory Connection.fromJson(Map<String, dynamic> json) {
     Profile? reqProfile;
     Profile? recProfile;

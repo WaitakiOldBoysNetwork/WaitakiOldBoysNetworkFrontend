@@ -11,7 +11,11 @@ class OldBoyCard extends StatelessWidget {
   final ConnectionStatus connectionStatus;
   final bool isSelf;
   final bool isConnecting;
+  final bool isIncomingRequest;
+  final bool isResponding;
   final VoidCallback? onConnectPressed;
+  final VoidCallback? onAcceptPressed;
+  final VoidCallback? onIgnorePressed;
   final VoidCallback? onTapProfile;
 
   const OldBoyCard({
@@ -20,51 +24,61 @@ class OldBoyCard extends StatelessWidget {
     required this.connectionStatus,
     this.isSelf = false,
     this.isConnecting = false,
+    this.isIncomingRequest = false,
+    this.isResponding = false,
     this.onConnectPressed,
+    this.onAcceptPressed,
+    this.onIgnorePressed,
     this.onTapProfile,
   });
 
   @override
   Widget build(BuildContext context) {
-    final isNarrow = MediaQuery.sizeOf(context).width < 480;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isCompact = constraints.maxWidth < 360 ||
+            MediaQuery.sizeOf(context).width < 480;
 
-    return Card(
-      child: InkWell(
-        onTap: onTapProfile,
-        borderRadius: BorderRadius.circular(14),
-        child: Padding(
-          padding: EdgeInsets.all(isNarrow ? 14 : 16),
-          child: isNarrow
-              ? Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
+        return Card(
+          child: InkWell(
+            onTap: onTapProfile,
+            borderRadius: BorderRadius.circular(14),
+            child: Padding(
+              padding: EdgeInsets.all(isCompact ? 14 : 16),
+              child: isCompact
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _buildAvatar(context, radius: 22),
+                            const SizedBox(width: 12),
+                            Expanded(child: _buildDetails(context)),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: _buildActionButton(context),
+                        ),
+                      ],
+                    )
+                  : Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _buildAvatar(context, radius: 22),
-                        const SizedBox(width: 12),
+                        _buildAvatar(context, radius: 26),
+                        const SizedBox(width: 14),
                         Expanded(child: _buildDetails(context)),
+                        const SizedBox(width: 8),
+                        _buildActionButton(context),
                       ],
                     ),
-                    const SizedBox(height: 10),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: _buildActionButton(context),
-                    ),
-                  ],
-                )
-              : Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildAvatar(context, radius: 26),
-                    const SizedBox(width: 14),
-                    Expanded(child: _buildDetails(context)),
-                    const SizedBox(width: 8),
-                    _buildActionButton(context),
-                  ],
-                ),
-        ),
-      ),
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -92,22 +106,24 @@ class OldBoyCard extends StatelessWidget {
   Widget _buildDetails(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
       children: [
-        Row(
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Flexible(
-              child: Text(
-                profile.fullName,
-                style: TextStyle(
-                  fontSize: 15.5,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.heading(context),
-                ),
-                overflow: TextOverflow.ellipsis,
+            Text(
+              profile.fullName,
+              style: TextStyle(
+                fontSize: 15.5,
+                fontWeight: FontWeight.w700,
+                color: AppColors.heading(context),
               ),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
             ),
-            if (profile.gradYear != null) ...[
-              const SizedBox(width: 8),
+            if (profile.gradYear != null)
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 6,
@@ -126,7 +142,6 @@ class OldBoyCard extends StatelessWidget {
                   ),
                 ),
               ),
-            ],
           ],
         ),
         if (profile.headline != null &&
@@ -200,6 +215,39 @@ class OldBoyCard extends StatelessWidget {
       );
     }
 
+    if (!profile.isRegisteredAccount) {
+      return Tooltip(
+        message: 'This Old Boy has not created an account yet',
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+            color: AppColors.cardMuted(context),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: AppColors.line(context)),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.person_outline,
+                size: 14,
+                color: AppColors.subtext(context),
+              ),
+              const SizedBox(width: 4),
+              Text(
+                'Not yet joined',
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.subtext(context),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     switch (connectionStatus) {
       case ConnectionStatus.accepted:
         return Container(
@@ -227,6 +275,56 @@ class OldBoyCard extends StatelessWidget {
         );
 
       case ConnectionStatus.pending:
+        if (isIncomingRequest) {
+          return Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              OutlinedButton(
+                onPressed: isResponding ? null : onIgnorePressed,
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  visualDensity: VisualDensity.compact,
+                  textStyle: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                child: const Text('Ignore'),
+              ),
+              ElevatedButton(
+                onPressed: isResponding ? null : onAcceptPressed,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.navyPrimary,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                  visualDensity: VisualDensity.compact,
+                  textStyle: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                child: isResponding
+                    ? const SizedBox(
+                        width: 12,
+                        height: 12,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 1.5,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Text('Accept'),
+              ),
+            ],
+          );
+        }
         return Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           decoration: BoxDecoration(
@@ -244,7 +342,7 @@ class OldBoyCard extends StatelessWidget {
               ),
               SizedBox(width: 4),
               Text(
-                'Pending',
+                'Request Sent',
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,

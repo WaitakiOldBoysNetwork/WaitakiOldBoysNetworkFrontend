@@ -50,6 +50,78 @@ class DirectoryService {
     _connectionsTimestamp = DateTime.now();
   }
 
+  /// Pure directory filter + sort helper so multi-field search and filters
+  /// behave identically across server results and offline/widget tests.
+  static List<Profile> filterDirectoryProfiles({
+    required List<Profile> profiles,
+    String? query,
+    int? gradYear,
+    String? house,
+    int? age,
+    String? city,
+  }) {
+    var filtered = profiles.where((p) => p.hasDisplayName).toList();
+
+    if (gradYear != null) {
+      filtered = filtered.where((p) => p.gradYear == gradYear).toList();
+    }
+
+    if (age != null) {
+      filtered = filtered.where((p) => p.age == age).toList();
+    }
+
+    if (house != null && house.trim().isNotEmpty && house != 'All Houses') {
+      final targetHouse = house.trim().toLowerCase();
+      filtered = filtered.where((p) {
+        final pHouse = (p.house ?? '').toLowerCase();
+        return pHouse.contains(targetHouse);
+      }).toList();
+    }
+
+    if (city != null && city.trim().isNotEmpty) {
+      final targetCity = city.trim().toLowerCase();
+      filtered = filtered.where((p) {
+        final pCity = (p.city ?? '').toLowerCase();
+        return pCity.contains(targetCity);
+      }).toList();
+    }
+
+    if (query != null && query.trim().isNotEmpty) {
+      final tokens = query
+          .trim()
+          .toLowerCase()
+          .split(RegExp(r'\s+'))
+          .where((t) => t.isNotEmpty)
+          .toList();
+
+      filtered = filtered.where((p) {
+        final haystack = [
+          p.fullName,
+          p.firstName ?? '',
+          p.lastName ?? '',
+          p.headline ?? '',
+          p.company ?? '',
+          p.house ?? '',
+          p.industry ?? '',
+          p.city ?? '',
+        ].join(' ').toLowerCase();
+
+        return tokens.every(haystack.contains);
+      }).toList();
+    }
+
+    // Sort: profiles with registered accounts first, then alphabetically
+    filtered.sort((a, b) {
+      final aHasUser = a.isRegisteredAccount;
+      final bHasUser = b.isRegisteredAccount;
+      if (aHasUser && !bHasUser) return -1;
+      if (!aHasUser && bHasUser) return 1;
+      return a.fullName.toLowerCase().compareTo(b.fullName.toLowerCase());
+    });
+
+    return filtered;
+  }
+
   /// Searches Old Boys across both registered accounts and imported records
   Future<List<Profile>> searchOldBoys({
     String? query,
@@ -60,12 +132,14 @@ class DirectoryService {
     int limit = 60,
   }) async {
     if (!SupabaseService.isInitialized) return [];
-    var req = _client.from('profiles').select(
-      'id, user_id, first_name, last_name, headline, city, house, grad_year, avatar_url, industry, company, Name, "Year left School", Region, House, Industry, Email',
-    );
+    var req = _client.from('profiles').select('*');
 
     if (gradYear != null) {
       req = req.or('grad_year.eq.$gradYear,"Year left School".eq.$gradYear');
+    }
+
+    if (age != null) {
+      req = req.eq('age', age);
     }
 
     if (city != null && city.trim().isNotEmpty) {
@@ -81,48 +155,21 @@ class DirectoryService {
     if (query != null && query.trim().isNotEmpty) {
       final q = query.trim();
       req = req.or(
-        'first_name.ilike.%$q%,last_name.ilike.%$q%,headline.ilike.%$q%,Name.ilike.%$q%,House.ilike.%$q%,Industry.ilike.%$q%',
+        'first_name.ilike.%$q%,last_name.ilike.%$q%,headline.ilike.%$q%,house.ilike.%$q%,industry.ilike.%$q%,city.ilike.%$q%,company.ilike.%$q%,Name.ilike.%$q%,House.ilike.%$q%,Industry.ilike.%$q%,Region.ilike.%$q%',
       );
     }
 
     final raw = await req.limit(limit);
-    var profiles = raw
-        .map<Profile>((j) => Profile.fromJson(j))
-        .where((p) => p.fullName.trim().isNotEmpty)
-        .toList();
+    final profiles = raw.map<Profile>((j) => Profile.fromJson(j)).toList();
 
-    // Client-side exact filtering for age, house, and query
-    if (age != null) {
-      profiles = profiles.where((p) => p.age == age).toList();
-    }
-    if (house != null && house.trim().isNotEmpty && house != 'All Houses') {
-      final targetHouse = house.trim().toLowerCase();
-      profiles = profiles.where((p) {
-        final pHouse = (p.house ?? '').toLowerCase();
-        return pHouse.contains(targetHouse);
-      }).toList();
-    }
-    if (query != null && query.trim().isNotEmpty) {
-      final q = query.trim().toLowerCase();
-      profiles = profiles.where((p) {
-        return p.fullName.toLowerCase().contains(q) ||
-            (p.firstName != null && p.firstName!.toLowerCase().contains(q)) ||
-            (p.lastName != null && p.lastName!.toLowerCase().contains(q)) ||
-            (p.headline != null && p.headline!.toLowerCase().contains(q)) ||
-            (p.company != null && p.company!.toLowerCase().contains(q));
-      }).toList();
-    }
-
-    // Sort: profiles with registered accounts first, then alphabetically
-    profiles.sort((a, b) {
-      final aHasUser = a.userId != null && a.userId!.trim().isNotEmpty;
-      final bHasUser = b.userId != null && b.userId!.trim().isNotEmpty;
-      if (aHasUser && !bHasUser) return -1;
-      if (!aHasUser && bHasUser) return 1;
-      return a.fullName.toLowerCase().compareTo(b.fullName.toLowerCase());
-    });
-
-    return profiles;
+    return filterDirectoryProfiles(
+      profiles: profiles,
+      query: query,
+      gradYear: gradYear,
+      house: house,
+      age: age,
+      city: city,
+    );
   }
 
   /// Alias for backward compatibility
