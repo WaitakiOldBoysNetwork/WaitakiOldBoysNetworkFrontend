@@ -83,12 +83,14 @@ class _FeedScreenState extends State<FeedScreen> {
   int _lastHandledFeedVersion = FeedService.feedVersion.value;
   int _lastHandledConnectionsVersion =
       DirectoryService.connectionsVersion.value;
+  int _lastHandledProfileVersion = ProfileService.profileVersion.value;
 
   @override
   void initState() {
     super.initState();
     FeedService.feedVersion.addListener(_onExternalFeedChanged);
     DirectoryService.connectionsVersion.addListener(_onExternalConnectionsChanged);
+    ProfileService.profileVersion.addListener(_onExternalProfileChanged);
     _loadData();
   }
 
@@ -97,6 +99,7 @@ class _FeedScreenState extends State<FeedScreen> {
     FeedService.feedVersion.removeListener(_onExternalFeedChanged);
     DirectoryService.connectionsVersion
         .removeListener(_onExternalConnectionsChanged);
+    ProfileService.profileVersion.removeListener(_onExternalProfileChanged);
     super.dispose();
   }
 
@@ -112,6 +115,13 @@ class _FeedScreenState extends State<FeedScreen> {
     if (!mounted || currentVersion == _lastHandledConnectionsVersion) return;
     _lastHandledConnectionsVersion = currentVersion;
     _refreshConnections();
+  }
+
+  void _onExternalProfileChanged() {
+    final currentVersion = ProfileService.profileVersion.value;
+    if (!mounted || currentVersion == _lastHandledProfileVersion) return;
+    _lastHandledProfileVersion = currentVersion;
+    _loadData(silent: true);
   }
 
   Future<void> _refreshConnections() async {

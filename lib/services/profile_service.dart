@@ -3,10 +3,20 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/constants/supabase_config.dart';
 import '../models/profile.dart';
+import 'feed_service.dart';
 import 'supabase_service.dart';
 
 class ProfileService {
   SupabaseClient get _client => SupabaseService.client;
+
+  /// Broadcasts profile updates (name, avatar, graduation year, privacy) so
+  /// shell sidebars and feed views refresh immediately without stale identity data.
+  static final ValueNotifier<int> profileVersion = ValueNotifier<int>(0);
+
+  static void notifyProfileChanged() {
+    FeedService.clearCache();
+    profileVersion.value++;
+  }
 
   // In-memory cache for the current user's profile to prevent redundant REST calls on navigation
   static Profile? _cachedCurrentProfile;
@@ -101,6 +111,12 @@ class ProfileService {
             profile = profile.copyWith(sharePhoneOnProfile: fallbackSharePhone);
           }
         }
+        if (profile.shareEmailOnProfile == null) {
+          final fallbackShareEmail = await _getFallbackShareEmail(userId);
+          if (fallbackShareEmail != null) {
+            profile = profile.copyWith(shareEmailOnProfile: fallbackShareEmail);
+          }
+        }
         _cachedCurrentProfile = profile;
         _cachedUserId = userId;
         _cacheTimestamp = DateTime.now();
@@ -113,6 +129,7 @@ class ProfileService {
       final meta = authUser?.userMetadata;
       final fallbackBanner = await _getFallbackBanner(userId);
       final fallbackSharePhone = await _getFallbackSharePhone(userId);
+      final fallbackShareEmail = await _getFallbackShareEmail(userId);
       final placeholder = Profile(
         id: userId,
         userId: userId,
@@ -128,6 +145,11 @@ class ProfileService {
         sharePhoneOnProfile: fallbackSharePhone ??
             (meta?['share_phone_on_profile'] == true ||
                 meta?['share_phone_on_profile'] == 'true'),
+        shareEmailOnProfile: fallbackShareEmail ??
+            (meta != null && meta.containsKey('share_email_on_profile')
+                ? (meta['share_email_on_profile'] == true ||
+                    meta['share_email_on_profile'] == 'true')
+                : null),
         age: meta?['age'] != null
             ? int.tryParse(meta!['age'].toString())
             : null,
@@ -182,12 +204,34 @@ class ProfileService {
             profile = profile.copyWith(sharePhoneOnProfile: fallbackSharePhone);
           }
         }
+        if (profile.shareEmailOnProfile == null &&
+            currentUserId != null &&
+            (id == currentUserId || profile.userId == currentUserId)) {
+          final fallbackShareEmail = await _getFallbackShareEmail(currentUserId);
+          if (fallbackShareEmail != null) {
+            profile = profile.copyWith(shareEmailOnProfile: fallbackShareEmail);
+          }
+        }
         return profile;
       }
       return null;
     } catch (_) {
       return null;
     }
+  }
+
+  Future<bool?> _getFallbackShareEmail(String userId) async {
+    final metaVal =
+        SupabaseService.currentUser?.userMetadata?['share_email_on_profile'];
+    if (metaVal is bool) return metaVal;
+    if (metaVal != null) return metaVal.toString() == 'true';
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.containsKey('sp_share_email_$userId')) {
+        return prefs.getBool('sp_share_email_$userId');
+      }
+    } catch (_) {}
+    return null;
   }
 
   Future<bool?> _getFallbackSharePhone(String userId) async {
@@ -236,6 +280,7 @@ class ProfileService {
     String? lookingFor,
     String? phone,
     bool? sharePhoneOnProfile,
+    bool? shareEmailOnProfile,
     int? age,
     int? onboardingStep,
     bool? isOnboarded,
@@ -246,6 +291,12 @@ class ProfileService {
     final cleanFirst = firstName.trim();
     final cleanLast = lastName.trim();
     final fullName = '$cleanFirst $cleanLast'.trim();
+    final normalizedOpenToHelping = openToHelping != null
+        ? (openToHelping.trim().isEmpty ? null : openToHelping.trim())
+        : null;
+    final normalizedLookingFor = lookingFor != null
+        ? (lookingFor.trim().isEmpty ? null : lookingFor.trim())
+        : null;
 
     final data = <String, dynamic>{
       'user_id': userId,
@@ -275,15 +326,17 @@ class ProfileService {
       },
       if (sharePhoneOnProfile != null)
         'share_phone_on_profile': sharePhoneOnProfile,
+      if (shareEmailOnProfile != null)
+        'share_email_on_profile': shareEmailOnProfile,
       if (avatarUrl != null && avatarUrl.trim().isNotEmpty)
         'avatar_url': avatarUrl.trim(),
       if (openToHelping != null) ...{
-        'open_to_helping': openToHelping.trim(),
-        'Open to helping': openToHelping.trim(),
+        'open_to_helping': normalizedOpenToHelping,
+        'Open to helping': normalizedOpenToHelping,
       },
       if (lookingFor != null) ...{
-        'looking_for': lookingFor.trim(),
-        'Looking for': lookingFor.trim(),
+        'looking_for': normalizedLookingFor,
+        'Looking for': normalizedLookingFor,
       },
       'age': ?age,
       'onboarding_step': ?onboardingStep,
@@ -304,6 +357,9 @@ class ProfileService {
       }
       if (sharePhoneOnProfile != null) {
         await prefs.setBool('sp_share_phone_$userId', sharePhoneOnProfile);
+      }
+      if (shareEmailOnProfile != null) {
+        await prefs.setBool('sp_share_email_$userId', shareEmailOnProfile);
       }
       if (isOnboarded != null) {
         await prefs.setBool('sp_onboarding_completed_$userId', isOnboarded);
@@ -332,9 +388,12 @@ class ProfileService {
             'phone': phone.trim().isEmpty ? null : phone.trim(),
           if (sharePhoneOnProfile != null)
             'share_phone_on_profile': sharePhoneOnProfile,
+          if (shareEmailOnProfile != null)
+            'share_email_on_profile': shareEmailOnProfile,
           if (isOnboarded != null) 'is_onboarded': isOnboarded,
-          if (openToHelping != null) 'open_to_helping': openToHelping.trim(),
-          if (lookingFor != null) 'looking_for': lookingFor.trim(),
+          if (openToHelping != null)
+            'open_to_helping': normalizedOpenToHelping,
+          if (lookingFor != null) 'looking_for': normalizedLookingFor,
           if (bannerUrl != null)
             'banner_url': bannerUrl.trim().isEmpty ? null : bannerUrl.trim(),
         },
@@ -357,6 +416,7 @@ class ProfileService {
             .update(data)
             .or('id.eq.$userId,user_id.eq.$userId');
         invalidateCache();
+        notifyProfileChanged();
         return;
       }
 
@@ -383,6 +443,7 @@ class ProfileService {
               .eq('id', targetRecordId)
               .filter('user_id', 'is', 'null');
           invalidateCache();
+          notifyProfileChanged();
           return;
         }
       }
@@ -402,6 +463,7 @@ class ProfileService {
         ...data,
       });
       invalidateCache();
+      notifyProfileChanged();
     } catch (e) {
       final errStr = e.toString();
       bool removedColumn = false;
@@ -414,6 +476,11 @@ class ProfileService {
         data.remove('share_phone_on_profile');
         removedColumn = true;
       }
+      if (errStr.contains('share_email_on_profile') &&
+          data.containsKey('share_email_on_profile')) {
+        data.remove('share_email_on_profile');
+        removedColumn = true;
+      }
       if (removedColumn) {
         if (existing != null) {
           await _client
@@ -421,6 +488,7 @@ class ProfileService {
               .update(data)
               .or('id.eq.$userId,user_id.eq.$userId');
           invalidateCache();
+          notifyProfileChanged();
           return;
         }
         await _client.from('profiles').insert({
@@ -429,6 +497,7 @@ class ProfileService {
           ...data,
         });
         invalidateCache();
+        notifyProfileChanged();
         return;
       }
       rethrow;
@@ -613,7 +682,13 @@ class ProfileService {
         ...avatarData,
       });
     }
+    try {
+      await _client.auth.updateUser(UserAttributes(
+        data: {'avatar_url': publicUrl},
+      ));
+    } catch (_) {}
     invalidateCache();
+    notifyProfileChanged();
 
     return publicUrl;
   }
@@ -682,6 +757,7 @@ class ProfileService {
       // fallback in userMetadata & SharedPreferences ensures it persists seamlessly.
     }
     invalidateCache();
+    notifyProfileChanged();
 
     return publicUrl;
   }
@@ -711,6 +787,7 @@ class ProfileService {
           .or('id.eq.$userId,user_id.eq.$userId');
     } catch (_) {}
     invalidateCache();
+    notifyProfileChanged();
   }
 
   /// Permanently deletes the current user's profile, content, connections, and account.

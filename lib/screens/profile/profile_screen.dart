@@ -34,6 +34,9 @@ class ProfileScreen extends StatefulWidget {
     this.onRemoveConnectionOverride,
   });
 
+  static String? formatOpenToHelping(String? raw) =>
+      Profile.formatOpenToHelping(raw);
+
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
 }
@@ -979,21 +982,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Row(
-                                    crossAxisAlignment: CrossAxisAlignment.center,
+                                  Wrap(
+                                    spacing: 8,
+                                    runSpacing: 6,
+                                    crossAxisAlignment:
+                                        WrapCrossAlignment.center,
                                     children: [
-                                      Flexible(
-                                        child: Text(
-                                          profile?.fullName ?? 'Old Boy',
-                                          style: TextStyle(
-                                            fontSize: 22,
-                                            fontWeight: FontWeight.w800,
-                                            color: AppColors.heading(context),
-                                          ),
+                                      Text(
+                                        profile?.fullName ?? 'Old Boy',
+                                        style: TextStyle(
+                                          fontSize: 22,
+                                          fontWeight: FontWeight.w800,
+                                          color: AppColors.heading(context),
                                         ),
                                       ),
-                                      if (profile?.gradYear != null) ...[
-                                        const SizedBox(width: 8),
+                                      if (profile?.gradYear != null)
                                         Container(
                                           padding: const EdgeInsets.symmetric(
                                             horizontal: 8,
@@ -1023,7 +1026,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                             ),
                                           ),
                                         ),
-                                      ],
                                     ],
                                   ),
                                   if (profile?.headline != null &&
@@ -1225,7 +1227,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
 
                 // Details & School Info Card
-                if (profile != null) _buildProfileDetailsCard(profile, cardH),
+                if (profile != null)
+                  _buildProfileDetailsCard(profile, cardH, isSelf: isSelf),
 
                 // Waitaki Heritage & Association Info Card
                 Card(
@@ -1313,11 +1316,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Widget _buildProfileDetailsCard(Profile p, double cardH) {
+  Widget _buildProfileDetailsCard(
+    Profile p,
+    double cardH, {
+    required bool isSelf,
+  }) {
     final items = <Widget>[];
+    final mentoringText = ProfileScreen.formatOpenToHelping(p.openToHelping);
 
     if (p.house != null && p.house!.trim().isNotEmpty) {
       items.add(_buildInfoRow(Icons.shield_outlined, 'House', p.house!));
+    }
+    if (isSelf && p.age != null) {
+      items.add(
+        _buildInfoRow(
+          Icons.cake_outlined,
+          'Age',
+          '${p.age} years old',
+          visibilityTag: 'Only visible to you',
+        ),
+      );
     }
     if (p.industry != null && p.industry!.trim().isNotEmpty) {
       items.add(_buildInfoRow(Icons.business_center_outlined, 'Industry', p.industry!));
@@ -1325,19 +1343,49 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (p.company != null && p.company!.trim().isNotEmpty) {
       items.add(_buildInfoRow(Icons.apartment_outlined, 'Company', p.company!));
     }
-    if (p.openToHelping != null && p.openToHelping!.trim().isNotEmpty && p.openToHelping != 'unchecked') {
-      items.add(_buildInfoRow(Icons.volunteer_activism_outlined, 'Mentoring & Support', 'Open to helping fellow Old Boys'));
+    if (mentoringText != null) {
+      items.add(
+        _buildInfoRow(
+          Icons.volunteer_activism_outlined,
+          'Mentoring & Support',
+          mentoringText,
+        ),
+      );
     }
     if (p.lookingFor != null && p.lookingFor!.trim().isNotEmpty) {
       items.add(_buildInfoRow(Icons.search_outlined, 'Looking For', p.lookingFor!));
     }
-    if (p.shareContactInfo) {
-      if (p.email != null && p.email!.trim().isNotEmpty) {
-        items.add(_buildInfoRow(Icons.email_outlined, 'Email', p.email!));
-      }
-      if (p.phone != null && p.phone!.trim().isNotEmpty) {
-        items.add(_buildInfoRow(Icons.phone_outlined, 'Phone', p.phone!));
-      }
+    if ((isSelf || p.canShareEmail) &&
+        p.email != null &&
+        p.email!.trim().isNotEmpty) {
+      items.add(
+        _buildInfoRow(
+          Icons.email_outlined,
+          'Email',
+          p.email!,
+          visibilityTag: isSelf
+              ? (p.canShareEmail
+                  ? 'Visible to Old Boys'
+                  : 'Private — only visible to you')
+              : null,
+        ),
+      );
+    }
+    if ((isSelf || p.canSharePhone) &&
+        p.phone != null &&
+        p.phone!.trim().isNotEmpty) {
+      items.add(
+        _buildInfoRow(
+          Icons.phone_outlined,
+          'Phone',
+          p.phone!,
+          visibilityTag: isSelf
+              ? (p.canSharePhone
+                  ? 'Visible to Old Boys'
+                  : 'Private — only visible to you')
+              : null,
+        ),
+      );
     }
 
     if (items.isEmpty) return const SizedBox.shrink();
@@ -1365,7 +1413,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Widget _buildInfoRow(IconData icon, String label, String value) {
+  Widget _buildInfoRow(
+    IconData icon,
+    String label,
+    String value, {
+    String? visibilityTag,
+  }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: Row(
@@ -1377,13 +1430,40 @@ class _ProfileScreenState extends State<ProfileScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.muted(context),
-                  ),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      label,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.muted(context),
+                      ),
+                    ),
+                    if (visibilityTag != null)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.cardMuted(context),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: AppColors.line(context)),
+                        ),
+                        child: Text(
+                          visibilityTag,
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.subtext(context),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
                 const SizedBox(height: 2),
                 Text(

@@ -61,6 +61,7 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
     _pendingCount = widget.initialPendingCount ?? 0;
     _tabHistory.add(_currentIndex);
     DirectoryService.connectionsVersion.addListener(_onConnectionsChanged);
+    ProfileService.profileVersion.addListener(_onProfileChanged);
     _checkPendingRequests();
     _loadProfile();
   }
@@ -68,12 +69,19 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
   @override
   void dispose() {
     DirectoryService.connectionsVersion.removeListener(_onConnectionsChanged);
+    ProfileService.profileVersion.removeListener(_onProfileChanged);
     super.dispose();
   }
 
   void _onConnectionsChanged() {
     if (mounted) {
       _checkPendingRequests();
+    }
+  }
+
+  void _onProfileChanged() {
+    if (mounted) {
+      _loadProfile(forceRefresh: true);
     }
   }
 
@@ -91,9 +99,11 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
     } catch (_) {}
   }
 
-  Future<void> _loadProfile() async {
+  Future<void> _loadProfile({bool forceRefresh = false}) async {
     try {
-      final profile = await _profileService.getCurrentProfile();
+      final profile = await _profileService.getCurrentProfile(
+        forceRefresh: forceRefresh,
+      );
       if (mounted && profile != null) {
         final hasName = (profile.firstName != null &&
                 profile.firstName!.trim().isNotEmpty) ||

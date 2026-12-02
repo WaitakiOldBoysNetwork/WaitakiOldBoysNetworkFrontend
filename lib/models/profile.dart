@@ -15,10 +15,14 @@ class Profile {
   final String? email;
   final String? phone;
   final bool sharePhoneOnProfile;
+  final bool? shareEmailOnProfile;
   final int? age;
 
-  /// True when the user has opted in to sharing their contact info (email & phone) on their profile.
-  bool get shareContactInfo => sharePhoneOnProfile;
+  bool get canShareEmail => shareEmailOnProfile ?? sharePhoneOnProfile;
+  bool get canSharePhone => sharePhoneOnProfile;
+
+  /// True when the user has opted in to sharing their email or phone on their profile.
+  bool get shareContactInfo => canShareEmail || canSharePhone;
   final bool? isOnboarded;
   final int? onboardingStep;
   final String? openToHelping;
@@ -42,6 +46,7 @@ class Profile {
     this.email,
     this.phone,
     this.sharePhoneOnProfile = false,
+    this.shareEmailOnProfile,
     this.age,
     this.isOnboarded,
     this.onboardingStep,
@@ -76,6 +81,16 @@ class Profile {
     if (last.isNotEmpty) result += last[0].toUpperCase();
     if (result.isEmpty) return 'OB';
     return result;
+  }
+
+  static String? formatOpenToHelping(String? raw) {
+    if (raw == null) return null;
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return null;
+    final lower = trimmed.toLowerCase();
+    if (lower == 'false' || lower == 'unchecked') return null;
+    if (lower == 'true') return 'Open to helping fellow Old Boys';
+    return trimmed;
   }
 
   /// Generates a standardized placeholder avatar image URL featuring user initials
@@ -200,6 +215,11 @@ class Profile {
           json['share_contact_info'] == 'true' ||
           json['share_phone_on_profile'] == true ||
           json['share_phone_on_profile'] == 'true',
+      shareEmailOnProfile: json.containsKey('share_email_on_profile') &&
+              json['share_email_on_profile'] != null
+          ? (json['share_email_on_profile'] == true ||
+              json['share_email_on_profile'] == 'true')
+          : null,
       age: json['age'] != null
           ? int.tryParse(json['age'].toString())
           : (json['Age'] != null ? int.tryParse(json['Age'].toString()) : null),
@@ -238,6 +258,8 @@ class Profile {
       if (email != null) ...{'email': email, 'Email': email},
       if (phone != null) ...{'phone': phone, 'Phone': phone},
       'share_phone_on_profile': sharePhoneOnProfile,
+      if (shareEmailOnProfile != null)
+        'share_email_on_profile': shareEmailOnProfile,
       if (age != null) 'age': age,
       if (isOnboarded != null) ...{
         'is_onboarded': isOnboarded,
@@ -264,6 +286,7 @@ class Profile {
     String? email,
     String? phone,
     bool? sharePhoneOnProfile,
+    bool? shareEmailOnProfile,
     int? age,
     bool? isOnboarded,
     int? onboardingStep,
@@ -288,6 +311,7 @@ class Profile {
       email: email ?? this.email,
       phone: phone ?? this.phone,
       sharePhoneOnProfile: sharePhoneOnProfile ?? this.sharePhoneOnProfile,
+      shareEmailOnProfile: shareEmailOnProfile ?? this.shareEmailOnProfile,
       age: age ?? this.age,
       isOnboarded: isOnboarded ?? this.isOnboarded,
       onboardingStep: onboardingStep ?? this.onboardingStep,
