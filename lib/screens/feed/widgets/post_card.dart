@@ -4,6 +4,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/date_formatter.dart';
+import '../../../core/utils/error_formatter.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../core/utils/snackbar_helper.dart';
 import '../../../models/post.dart';
@@ -105,7 +106,13 @@ class _PostCardState extends State<PostCard> {
           _isLiked = !_isLiked;
           _likesCount += _isLiked ? 1 : -1;
         });
-        SnackbarHelper.showError(context, 'Unable to like: $e');
+        SnackbarHelper.showError(
+          context,
+          ErrorFormatter.friendlyMessage(
+            e,
+            fallback: 'Could not update like right now. Please try again.',
+          ),
+        );
       }
     } finally {
       if (mounted) setState(() => _isLiking = false);
@@ -286,7 +293,13 @@ class _PostCardState extends State<PostCard> {
     } catch (e) {
       if (mounted) {
         setState(() => _isDeleting = false);
-        SnackbarHelper.showError(context, 'Failed to delete post: $e');
+        SnackbarHelper.showError(
+          context,
+          ErrorFormatter.friendlyMessage(
+            e,
+            fallback: 'Could not delete post right now. Please try again.',
+          ),
+        );
       }
     }
   }

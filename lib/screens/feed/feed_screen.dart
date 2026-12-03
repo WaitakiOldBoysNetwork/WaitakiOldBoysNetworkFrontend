@@ -3,6 +3,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/constants/app_colors.dart';
+import '../../core/utils/error_formatter.dart';
 import '../../core/utils/responsive.dart';
 import '../../core/utils/snackbar_helper.dart';
 import '../../models/connection.dart';
@@ -188,18 +189,21 @@ class _FeedScreenState extends State<FeedScreen> {
       }
     } catch (e) {
       if (mounted) {
+        final friendly = ErrorFormatter.friendlyMessage(
+          e,
+          fallback: silent
+              ? 'Could not refresh the feed right now. Please try again.'
+              : 'Could not load the feed right now. Please try again.',
+        );
         setState(() {
           if (!silent) {
-            _errorMessage = e.toString();
+            _errorMessage = friendly;
           }
           _isLoading = false;
           _isRefreshing = false;
         });
         if (silent) {
-          SnackbarHelper.showError(
-            context,
-            'Could not refresh the feed right now. Please try again.',
-          );
+          SnackbarHelper.showError(context, friendly);
         }
       }
     }
@@ -1637,7 +1641,7 @@ class _FeedScreenState extends State<FeedScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Quanti Est Sapere',
+            'Quanti Est Sapere — "How great it is to be wise"',
             style: TextStyle(
               fontSize: 12,
               fontStyle: FontStyle.italic,
@@ -1686,7 +1690,7 @@ class _FeedScreenState extends State<FeedScreen> {
               ),
               const SizedBox(height: 8),
               Text(
-                'Be the first to share a post, school memory, or reunion update with fellow Old Boys!',
+                'Be the first to share a post, school memory, student update, or reunion news with fellow Waitakians!',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 14,

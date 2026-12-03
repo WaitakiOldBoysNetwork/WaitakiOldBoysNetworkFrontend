@@ -3,8 +3,10 @@ import 'package:image_picker/image_picker.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 
 import '../../core/constants/app_colors.dart';
+import '../../core/utils/error_formatter.dart';
 import '../../core/utils/responsive.dart';
 import '../../core/utils/snackbar_helper.dart';
+import '../../core/widgets/delete_account_dialog.dart';
 import '../../models/profile.dart';
 import '../../services/profile_service.dart';
 import '../auth/auth_gate.dart';
@@ -296,7 +298,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       }
     } catch (e) {
       if (mounted) {
-        SnackbarHelper.showError(context, 'Failed to upload banner: $e');
+        SnackbarHelper.showError(
+          context,
+          ErrorFormatter.friendlyMessage(
+            e,
+            fallback: 'Could not upload banner image. Please try again.',
+          ),
+        );
       }
     } finally {
       if (mounted) setState(() => _isUploadingBanner = false);
@@ -339,7 +347,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       }
     } catch (e) {
       if (mounted) {
-        SnackbarHelper.showError(context, 'Failed to remove banner: $e');
+        SnackbarHelper.showError(
+          context,
+          ErrorFormatter.friendlyMessage(
+            e,
+            fallback: 'Could not reset banner image. Please try again.',
+          ),
+        );
       }
     } finally {
       if (mounted) setState(() => _isUploadingBanner = false);
@@ -379,7 +393,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       }
     } catch (e) {
       if (mounted) {
-        SnackbarHelper.showError(context, 'Failed to update profile: $e');
+        SnackbarHelper.showError(
+          context,
+          ErrorFormatter.friendlyMessage(
+            e,
+            fallback: 'Could not save your profile changes. Please try again.',
+          ),
+        );
       }
     } finally {
       if (mounted) setState(() => _isSaving = false);
@@ -387,62 +407,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   }
 
   Future<void> _confirmDeleteAccount() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: AppColors.danger(ctx).withValues(alpha: 0.1),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                Icons.delete_forever_rounded,
-                color: AppColors.danger(ctx),
-                size: 22,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                'Delete Account?',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 18,
-                  color: AppColors.heading(ctx),
-                ),
-              ),
-            ),
-          ],
-        ),
-        content: Text(
-          'This action is permanent and cannot be undone. All your profile information, Waitaki heritage data, posts, comments, likes, and network connections will be completely erased.',
-          style: TextStyle(fontSize: 13.5, color: AppColors.subtext(ctx), height: 1.4),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.crimson,
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            ),
-            child: const Text(
-              'Permanently Delete',
-              style: TextStyle(fontWeight: FontWeight.bold),
-            ),
-          ),
-        ],
-      ),
-    );
-
+    final confirmed = await DeleteAccountDialog.show(context);
     if (confirmed != true) return;
 
     setState(() => _isDeleting = true);
@@ -451,11 +416,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       await _profileService.deleteAccount();
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Your account has been permanently deleted.'),
-            backgroundColor: AppColors.navyDark,
-          ),
+        SnackbarHelper.showInfo(
+          context,
+          'Your account has been permanently deleted.',
         );
 
         Navigator.of(context).pushAndRemoveUntil(
@@ -466,7 +429,14 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     } catch (e) {
       if (mounted) {
         setState(() => _isDeleting = false);
-        SnackbarHelper.showError(context, 'Failed to delete account: $e');
+        SnackbarHelper.showError(
+          context,
+          ErrorFormatter.friendlyMessage(
+            e,
+            fallback:
+                'Could not delete your account right now. Please try again.',
+          ),
+        );
       }
     }
   }

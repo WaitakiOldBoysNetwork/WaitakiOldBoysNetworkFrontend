@@ -3,7 +3,10 @@ import 'package:flutter/services.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 
 import '../core/constants/app_colors.dart';
+import '../core/utils/error_formatter.dart';
 import '../core/utils/responsive.dart';
+import '../core/utils/snackbar_helper.dart';
+import '../core/widgets/delete_account_dialog.dart';
 import '../models/profile.dart';
 import '../services/auth_service.dart';
 import '../services/directory_service.dart';
@@ -299,80 +302,25 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
   }
 
   Future<void> _confirmDeleteAccount() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: AppColors.danger(ctx).withValues(alpha: 0.1),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                Icons.delete_forever_rounded,
-                color: AppColors.danger(ctx),
-                size: 22,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                'Delete Account?',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 18,
-                  color: AppColors.heading(ctx),
-                ),
-              ),
-            ),
-          ],
-        ),
-        content: Text(
-          'This action is irreversible. All of your profile details, Waitaki heritage information, posts, comments, likes, and connections will be permanently wiped.',
-          style: TextStyle(fontSize: 13.5, color: AppColors.subtext(ctx), height: 1.4),
-        ),
-        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.crimson,
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            ),
-            child: const Text(
-              'Permanently Delete',
-              style: TextStyle(fontWeight: FontWeight.bold),
-            ),
-          ),
-        ],
-      ),
-    );
+    final confirmed = await DeleteAccountDialog.show(context);
 
     if (confirmed == true) {
       try {
         await _profileService.deleteAccount();
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Your account has been permanently deleted.'),
-              backgroundColor: AppColors.navyDark,
-            ),
+          SnackbarHelper.showInfo(
+            context,
+            'Your account has been permanently deleted.',
           );
         }
       } catch (e) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Failed to delete account: $e'),
-              backgroundColor: AppColors.crimson,
+          SnackbarHelper.showError(
+            context,
+            ErrorFormatter.friendlyMessage(
+              e,
+              fallback:
+                  'Could not delete your account right now. Please try again.',
             ),
           );
         }

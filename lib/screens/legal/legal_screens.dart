@@ -8,6 +8,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
   const PrivacyPolicyScreen({super.key});
 
   static Future<void> show(BuildContext context) {
+    ScaffoldMessenger.maybeOf(context)?.clearSnackBars();
     return Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => const PrivacyPolicyScreen(),
@@ -91,7 +92,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
                       context,
                       '6. Your Rights & Account Deletion',
                       'Under the New Zealand Privacy Act 2020, you have the right to access, update, or correct your personal information at any time via the Edit Profile screen.\n\n'
-                          'You may also permanently delete your account at any time using the "Delete Account" option in Edit Profile or the Account Menu, which immediately erases your profile, posts, comments, likes, and connections from the Network.',
+                          'You may also permanently delete your account at any time by opening My Profile → Edit Profile → Danger Zone → Delete Account (or Account Menu → Delete Account on desktop) and typing DELETE to confirm. This immediately erases your profile, posts, comments, likes, and connections from the Network.',
                     ),
                     _buildSection(
                       context,
@@ -114,6 +115,7 @@ class TermsAndConditionsScreen extends StatelessWidget {
   const TermsAndConditionsScreen({super.key});
 
   static Future<void> show(BuildContext context) {
+    ScaffoldMessenger.maybeOf(context)?.clearSnackBars();
     return Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => const TermsAndConditionsScreen(),

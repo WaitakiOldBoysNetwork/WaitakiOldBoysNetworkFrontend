@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
+import '../../core/utils/error_formatter.dart';
 import '../../core/utils/responsive.dart';
 import '../../core/utils/snackbar_helper.dart';
 import '../../models/connection.dart';
@@ -140,7 +141,10 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
     } catch (e) {
       if (mounted) {
         setState(() {
-          _errorMessage = e.toString();
+          _errorMessage = ErrorFormatter.friendlyMessage(
+            e,
+            fallback: 'Could not load the directory right now. Please try again.',
+          );
           _isLoading = false;
         });
       }
@@ -266,6 +270,16 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text(
+                        'Connect with past pupils ("Old Boys") and current Waitaki Boys\' students.',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: AppColors.subtext(context),
+                        ),
+                      ),
+                    ),
                     // Top Search Bar (Live Debounced Search Querying Member Fields)
                     TextField(
                       controller: _searchController,
@@ -387,7 +401,11 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                 color: AppColors.danger(context),
               ),
               const SizedBox(height: 12),
-              Text('Error: $_errorMessage'),
+              Text(
+                _errorMessage!,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: AppColors.subtext(context)),
+              ),
               const SizedBox(height: 16),
               ElevatedButton(
                 onPressed: _loadDirectory,
@@ -433,7 +451,7 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
               ] else ...[
                 const SizedBox(height: 6),
                 Text(
-                  'As Old Boys join the network, they will appear here.',
+                  'As past pupils and current Waitaki students join, they will appear here.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: AppColors.muted(context),

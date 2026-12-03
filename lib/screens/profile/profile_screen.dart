@@ -4,6 +4,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../core/utils/date_formatter.dart';
+import '../../core/utils/error_formatter.dart';
 import '../../core/utils/responsive.dart';
 import '../../core/utils/snackbar_helper.dart';
 import '../../models/connection.dart';
@@ -330,7 +331,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
       }
     } catch (e) {
       if (mounted) {
-        SnackbarHelper.showError(context, 'Failed to upload avatar: $e');
+        SnackbarHelper.showError(
+          context,
+          ErrorFormatter.friendlyMessage(
+            e,
+            fallback: 'Could not update profile photo. Please try again.',
+          ),
+        );
       }
     } finally {
       if (mounted) setState(() => _isUploadingAvatar = false);
@@ -366,7 +373,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
       }
     } catch (e) {
       if (mounted) {
-        SnackbarHelper.showError(context, 'Failed to upload banner: $e');
+        SnackbarHelper.showError(
+          context,
+          ErrorFormatter.friendlyMessage(
+            e,
+            fallback: 'Could not update banner image. Please try again.',
+          ),
+        );
       }
     } finally {
       if (mounted) setState(() => _isUploadingBanner = false);
@@ -410,7 +423,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
       }
     } catch (e) {
       if (mounted) {
-        SnackbarHelper.showError(context, 'Failed to remove banner: $e');
+        SnackbarHelper.showError(
+          context,
+          ErrorFormatter.friendlyMessage(
+            e,
+            fallback: 'Could not reset banner image. Please try again.',
+          ),
+        );
       }
     } finally {
       if (mounted) setState(() => _isUploadingBanner = false);
@@ -1272,29 +1291,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ),
                         ),
                         const SizedBox(height: 14),
-                        Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 6,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.brand(context).withValues(
-                                  alpha: 0.12,
-                                ),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Text(
-                                'Motto: Quanti Est Sapere',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                  color: AppColors.brand(context),
-                                ),
-                              ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.brand(context).withValues(
+                              alpha: 0.12,
                             ),
-                          ],
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            'Motto: Quanti Est Sapere ("How great it is to be wise")',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.brand(context),
+                            ),
+                          ),
                         ),
                         const SizedBox(height: 16),
                         const Divider(height: 1),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../core/utils/date_formatter.dart';
+import '../../core/utils/error_formatter.dart';
 import '../../core/utils/responsive.dart';
 import '../../core/utils/snackbar_helper.dart';
 import '../../models/connection.dart';
@@ -25,6 +26,8 @@ class ConnectionsScreen extends StatefulWidget {
       onRespondOverride;
   @visibleForTesting
   final Future<void> Function(String connectionId)? onRemoveOverride;
+  @visibleForTesting
+  final Future<void> Function()? onRefreshOverride;
 
   const ConnectionsScreen({
     super.key,
@@ -35,6 +38,7 @@ class ConnectionsScreen extends StatefulWidget {
     this.currentUserIdOverride,
     this.onRespondOverride,
     this.onRemoveOverride,
+    this.onRefreshOverride,
   });
 
   @override
@@ -101,8 +105,11 @@ class _ConnectionsScreenState extends State<ConnectionsScreen>
     _loadData();
   }
 
-  Future<void> _loadData() async {
-    if (_hasTestFixtures) {
+  bool get _hasAnyLoadedData =>
+      _pendingRequests.isNotEmpty || _myConnections.isNotEmpty;
+
+  Future<void> _loadData({bool forceNetwork = false}) async {
+    if (_hasTestFixtures && !forceNetwork) {
       setState(() {
         _isLoading = false;
         _errorMessage = null;
@@ -111,12 +118,25 @@ class _ConnectionsScreenState extends State<ConnectionsScreen>
       return;
     }
 
+    final keepExistingOnError = _hasAnyLoadedData;
     setState(() {
-      _isLoading = true;
+      if (!keepExistingOnError) {
+        _isLoading = true;
+      }
       _errorMessage = null;
     });
 
     try {
+      if (widget.onRefreshOverride != null) {
+        await widget.onRefreshOverride!();
+        if (!mounted) return;
+        setState(() {
+          _isLoading = false;
+          _errorMessage = null;
+        });
+        return;
+      }
+
       final results = await Future.wait([
         _directoryService.getPendingRequestsForMe(),
         _directoryService.getMyConnections(forceRefresh: true),
@@ -135,11 +155,14 @@ class _ConnectionsScreenState extends State<ConnectionsScreen>
       if (SupabaseService.isInitialized || widget.initialPendingRequests != null) {
         widget.onPendingCountChanged?.call(pending.length);
       }
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
       setState(() {
-        _errorMessage =
-            'Could not load your network right now. Please check your connection and try again.';
+        _errorMessage = ErrorFormatter.friendlyMessage(
+          e,
+          fallback:
+              'Could not load your network right now. Please check your connection and try again.',
+        );
         _isLoading = false;
       });
     }
@@ -313,7 +336,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen>
         ),
         actions: [
           IconButton(
-            onPressed: _isLoading ? null : _loadData,
+            onPressed: _isLoading ? null : () => _loadData(forceNetwork: true),
             icon: const Icon(Icons.refresh),
             tooltip: 'Refresh network',
           ),
@@ -379,7 +402,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen>
                     color: AppColors.brand(context),
                   ),
                 )
-              : _errorMessage != null
+              : _errorMessage != null && !_hasAnyLoadedData
                   ? Center(
                       child: Padding(
                         padding: const EdgeInsets.all(24),
@@ -402,7 +425,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen>
                             ),
                             const SizedBox(height: 16),
                             ElevatedButton.icon(
-                              onPressed: _loadData,
+                              onPressed: () => _loadData(forceNetwork: true),
                               icon: const Icon(Icons.refresh, size: 18),
                               label: const Text('Retry'),
                             ),
@@ -410,12 +433,59 @@ class _ConnectionsScreenState extends State<ConnectionsScreen>
                         ),
                       ),
                     )
-                  : TabBarView(
-                      controller: _tabController,
+                  : Column(
                       children: [
-                        _buildPendingTab(),
-                        _buildSentTab(),
-                        _buildConnectionsTab(),
+                        if (_errorMessage != null)
+                          Container(
+                            margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 10,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.danger(context)
+                                  .withValues(alpha: 0.08),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: AppColors.danger(context)
+                                    .withValues(alpha: 0.3),
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.wifi_off_rounded,
+                                  size: 18,
+                                  color: AppColors.danger(context),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    _errorMessage!,
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      color: AppColors.heading(context),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                TextButton(
+                                  onPressed: () => _loadData(forceNetwork: true),
+                                  child: const Text('Retry'),
+                                ),
+                              ],
+                            ),
+                          ),
+                        Expanded(
+                          child: TabBarView(
+                            controller: _tabController,
+                            children: [
+                              _buildPendingTab(),
+                              _buildSentTab(),
+                              _buildConnectionsTab(),
+                            ],
+                          ),
+                        ),
                       ],
                     ),
         ),
@@ -493,7 +563,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen>
     final isMobile = Responsive.isMobile(context);
 
     return RefreshIndicator(
-      onRefresh: _loadData,
+      onRefresh: () => _loadData(forceNetwork: true),
       color: AppColors.brand(context),
       child: ListView.builder(
         padding: EdgeInsets.all(isMobile ? 12 : 16),
@@ -657,7 +727,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen>
     final isMobile = Responsive.isMobile(context);
 
     return RefreshIndicator(
-      onRefresh: _loadData,
+      onRefresh: () => _loadData(forceNetwork: true),
       color: AppColors.brand(context),
       child: ListView.builder(
         padding: EdgeInsets.all(isMobile ? 12 : 16),
@@ -790,7 +860,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen>
     final isMobile = Responsive.isMobile(context);
 
     return RefreshIndicator(
-      onRefresh: _loadData,
+      onRefresh: () => _loadData(forceNetwork: true),
       color: AppColors.brand(context),
       child: ListView.builder(
         padding: EdgeInsets.all(isMobile ? 12 : 16),
