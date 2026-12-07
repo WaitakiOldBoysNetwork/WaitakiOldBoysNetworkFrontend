@@ -239,16 +239,16 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
-      primaryColor: AppColors.goldAccent,
+      primaryColor: AppColors.darkAccent,
       fontFamily: fontFamily,
       fontFamilyFallback: fontFamilyFallback,
       scaffoldBackgroundColor: AppColors.darkBackground,
       colorScheme: const ColorScheme.dark(
-        primary: AppColors.goldAccent,
-        secondary: AppColors.darkAccent,
+        primary: AppColors.darkAccent,
+        secondary: AppColors.goldAccent,
         surface: AppColors.darkSurface,
         error: AppColors.darkCrimson,
-        onPrimary: AppColors.navyDark,
+        onPrimary: Color(0xFF0F172A),
         onSurface: AppColors.darkTextPrimary,
       ),
       textTheme: textTheme,
@@ -308,7 +308,7 @@ class AppTheme {
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
           borderSide: const BorderSide(
-            color: AppColors.goldAccent,
+            color: AppColors.darkAccent,
             width: 1.8,
           ),
         ),
@@ -319,8 +319,8 @@ class AppTheme {
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.navyLight,
-          foregroundColor: AppColors.darkTextPrimary,
+          backgroundColor: AppColors.darkPrimaryButton,
+          foregroundColor: Colors.white,
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 13),
           shape: RoundedRectangleBorder(
@@ -335,7 +335,7 @@ class AppTheme {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.darkAccent,
+          foregroundColor: AppColors.darkTextPrimary,
           side: const BorderSide(color: AppColors.darkBorderDarker, width: 1.3),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
           shape: RoundedRectangleBorder(
@@ -366,7 +366,7 @@ class AppTheme {
       ),
       chipTheme: ChipThemeData(
         backgroundColor: AppColors.darkSurfaceMuted,
-        selectedColor: AppColors.goldAccent.withValues(alpha: 0.2),
+        selectedColor: AppColors.darkAccent.withValues(alpha: 0.2),
         side: const BorderSide(color: AppColors.darkBorder),
         labelStyle: const TextStyle(
           fontFamily: fontFamily,
@@ -376,20 +376,20 @@ class AppTheme {
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
-            return AppColors.navyDark;
+            return Colors.white;
           }
           return AppColors.darkTextSecondary;
         }),
         trackColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
-            return AppColors.goldAccent;
+            return AppColors.darkPrimaryButton;
           }
           return AppColors.darkBorderDarker;
         }),
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: AppColors.darkSurface,
-        indicatorColor: AppColors.goldAccent.withValues(alpha: 0.16),
+        indicatorColor: AppColors.darkAccent.withValues(alpha: 0.18),
         elevation: 2,
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
@@ -397,7 +397,7 @@ class AppTheme {
               fontFamily: fontFamily,
               fontSize: 12,
               fontWeight: FontWeight.w700,
-              color: AppColors.goldAccent,
+              color: AppColors.darkAccent,
             );
           }
           return const TextStyle(
@@ -409,7 +409,7 @@ class AppTheme {
         }),
         iconTheme: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
-            return const IconThemeData(color: AppColors.goldAccent, size: 24);
+            return const IconThemeData(color: AppColors.darkAccent, size: 24);
           }
           return const IconThemeData(
             color: AppColors.darkTextSecondary,

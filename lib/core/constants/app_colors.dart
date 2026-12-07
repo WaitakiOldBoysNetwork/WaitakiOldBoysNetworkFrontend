@@ -25,12 +25,12 @@ class AppColors {
   static const Color border = Color(0xFFE2E8F0);
   static const Color borderDarker = Color(0xFFCBD5E1);
 
-  // Neutrals / Dark Theme (Waitaki Deep Midnight Navy)
-  static const Color darkBackground = Color(0xFF0B1220);
-  static const Color darkSurface = Color(0xFF131D31);
-  static const Color darkSurfaceMuted = Color(0xFF1B2842);
-  static const Color darkBorder = Color(0xFF263552);
-  static const Color darkBorderDarker = Color(0xFF364A70);
+  // Neutrals / Dark Theme (Standard Charcoal Dark Mode)
+  static const Color darkBackground = Color(0xFF121212);
+  static const Color darkSurface = Color(0xFF1E1E1E);
+  static const Color darkSurfaceMuted = Color(0xFF282828);
+  static const Color darkBorder = Color(0xFF333333);
+  static const Color darkBorderDarker = Color(0xFF474747);
 
   // Light Text Colors
   static const Color textPrimary = Color(0xFF0F172A);
@@ -39,10 +39,11 @@ class AppColors {
   static const Color textOnNavy = Color(0xFFF8FAFC);
 
   // Dark Text & High-Contrast Accents
-  static const Color darkTextPrimary = Color(0xFFF1F5F9);
-  static const Color darkTextSecondary = Color(0xFFCBD5E1);
-  static const Color darkTextMuted = Color(0xFF94A3B8);
-  static const Color darkAccent = Color(0xFF93C5FD);
+  static const Color darkTextPrimary = Color(0xFFF3F4F6);
+  static const Color darkTextSecondary = Color(0xFFB3B3B3);
+  static const Color darkTextMuted = Color(0xFF8A8A8A);
+  static const Color darkAccent = Color(0xFF60A5FA);
+  static const Color darkPrimaryButton = Color(0xFF2563EB);
   static const Color darkCrimson = Color(0xFFF87171);
 
   // Status & Feedback
@@ -87,7 +88,7 @@ class AppColors {
       isDark(context) ? darkTextMuted : textMuted;
 
   static Color brand(BuildContext context) =>
-      isDark(context) ? goldAccent : navyPrimary;
+      isDark(context) ? darkAccent : navyPrimary;
 
   static Color brandLink(BuildContext context) =>
       isDark(context) ? darkAccent : navyPrimary;

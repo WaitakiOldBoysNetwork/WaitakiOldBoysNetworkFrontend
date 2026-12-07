@@ -50,7 +50,11 @@ void main() {
       expect(AppTheme.lightTheme.textTheme.headlineLarge?.fontFamily, 'Inter');
 
       expect(AppTheme.darkTheme.brightness, Brightness.dark);
-      expect(AppTheme.darkTheme.scaffoldBackgroundColor, AppColors.darkBackground);
+      expect(AppTheme.darkTheme.scaffoldBackgroundColor, const Color(0xFF121212));
+      expect(AppColors.darkSurface, const Color(0xFF1E1E1E));
+      expect(AppColors.darkSurfaceMuted, const Color(0xFF282828));
+      expect(AppColors.darkBorder, const Color(0xFF333333));
+      expect(AppTheme.darkTheme.colorScheme.primary, AppColors.darkAccent);
       expect(AppTheme.darkTheme.textTheme.bodyLarge?.fontFamily, 'Inter');
       expect(AppTheme.darkTheme.textTheme.headlineLarge?.fontFamily, 'Inter');
     });
