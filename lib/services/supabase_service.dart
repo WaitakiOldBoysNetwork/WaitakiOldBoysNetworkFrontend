@@ -24,8 +24,6 @@ class SupabaseService {
       isInitialized ? (client.auth.currentSession != null) : false;
 
   static Future<void> initialize() async {
-    await SupabaseConfig.loadPersisted();
-
     if (SupabaseConfig.isConfigured) {
       await Supabase.initialize(
         url: SupabaseConfig.url,
@@ -35,25 +33,5 @@ class SupabaseService {
         ),
       );
     }
-  }
-
-  static Future<void> reinitializeWith({
-    required String url,
-    String? publishableKey,
-    @Deprecated('Use publishableKey instead') String? anonKey,
-  }) async {
-    final key = (publishableKey ?? anonKey ?? '').trim();
-    await SupabaseConfig.saveRuntimeCredentials(
-      url: url,
-      anonKey: key,
-      publishableKey: key,
-    );
-    await Supabase.initialize(
-      url: url,
-      publishableKey: key,
-      authOptions: const FlutterAuthClientOptions(
-        authFlowType: AuthFlowType.pkce,
-      ),
-    );
   }
 }

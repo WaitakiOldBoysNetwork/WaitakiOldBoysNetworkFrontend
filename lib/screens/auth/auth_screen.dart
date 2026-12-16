@@ -134,6 +134,12 @@ class _AuthScreenState extends State<AuthScreen> {
             ),
           ),
         );
+      } else if (!isEmail) {
+        // Accounts sign in by email, and we must not reveal it from a phone number.
+        SnackbarHelper.showInfo(
+          context,
+          'That phone number has an account. Please enter the email address you signed up with.',
+        );
       } else if (!status.onboardingCompleted) {
         // 2. Has account + unfinished onboarding -> route directly to finish onboarding,
         // then route to Main Feed (initialIndex: 0).
@@ -163,7 +169,7 @@ class _AuthScreenState extends State<AuthScreen> {
         // 3. Has account + finished onboarding -> show the password input to log in
         setState(() {
           _showPasswordField = true;
-          _resolvedEmail = status.email ?? (isEmail ? input : null);
+          _resolvedEmail = input;
         });
       }
     } catch (e) {
@@ -310,8 +316,6 @@ class _AuthScreenState extends State<AuthScreen> {
   @override
   Widget build(BuildContext context) {
     final enteredText = _identifierController.text.trim();
-    final isPhoneEntered =
-        enteredText.isNotEmpty && !AuthService.isEmailInput(enteredText);
     final hasResolvedEmail =
         _resolvedEmail != null && _resolvedEmail!.contains('@');
     final isDark = AppColors.isDark(context);
@@ -451,23 +455,6 @@ class _AuthScreenState extends State<AuthScreen> {
                                             ),
                                           ),
                                         ),
-                                        if (isPhoneEntered &&
-                                            hasResolvedEmail) ...[
-                                          const SizedBox(height: 2),
-                                          FittedBox(
-                                            fit: BoxFit.scaleDown,
-                                            alignment: Alignment.centerLeft,
-                                            child: Text(
-                                              'Account email: $_resolvedEmail',
-                                              maxLines: 1,
-                                              style: TextStyle(
-                                                fontSize: 12,
-                                                color:
-                                                    AppColors.subtext(context),
-                                              ),
-                                            ),
-                                          ),
-                                        ],
                                       ],
                                     ),
                                   ),
@@ -573,10 +560,8 @@ class _AuthScreenState extends State<AuthScreen> {
                             OutlinedButton.icon(
                               onPressed: _isLoading ? null : _handleMagicLink,
                               icon: const Icon(Icons.send_rounded, size: 16),
-                              label: Text(
-                                isPhoneEntered
-                                    ? 'Email Magic Link ($_resolvedEmail)'
-                                    : 'Send Me a Magic Link',
+                              label: const Text(
+                                'Send Me a Magic Link',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),

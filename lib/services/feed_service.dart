@@ -63,7 +63,7 @@ class FeedService {
       // First pass: try matching profiles by id
       try {
         final profilesRes = await _client
-            .from('profiles')
+            .from('member_profiles')
             .select(
               'id, user_id, first_name, last_name, headline, house, grad_year, avatar_url',
             )
@@ -85,7 +85,7 @@ class FeedService {
       if (unresolvedIds.isNotEmpty) {
         try {
           final profilesRes2 = await _client
-              .from('profiles')
+              .from('member_profiles')
               .select(
                 'id, user_id, first_name, last_name, headline, house, grad_year, avatar_url',
               )
@@ -232,7 +232,7 @@ class FeedService {
       // First pass: try matching by id
       try {
         final profilesRes = await _client
-            .from('profiles')
+            .from('member_profiles')
             .select(
               'id, user_id, first_name, last_name, headline, avatar_url',
             )
@@ -250,7 +250,7 @@ class FeedService {
       if (unresolvedIds.isNotEmpty) {
         try {
           final profilesRes2 = await _client
-              .from('profiles')
+              .from('member_profiles')
               .select(
                 'id, user_id, first_name, last_name, headline, avatar_url',
               )

@@ -72,35 +72,36 @@ This project has been updated to use modern **Supabase Publishable API keys** (`
 ### Key Concept: Publishable vs. Secret Keys
 - **Publishable Key (`sb_publishable_...`)**: Replaces the legacy JWT `anon` key. Safe to embed in frontend clients (web, desktop, and mobile) because all database queries are strictly secured by PostgreSQL **Row Level Security (RLS)**.
 - **Secret Key (`sb_secret_...`)**: Replaces the legacy `service_role` key. Bypasses RLS and should **never** be used in frontend applications.
-- **Backward Compatibility**: Existing persisted configurations and legacy JWT `anon` keys remain supported via `SUPABASE_ANON_KEY` and `SupabaseConfig.anonKey` fallback aliases.
+- **Backward Compatibility**: Legacy JWT `anon` keys remain supported via `SUPABASE_ANON_KEY` and `SupabaseConfig.anonKey` fallback aliases.
 
 ### Configuring Credentials
-You can provide your credentials in one of three ways:
-1. **In-App Setup Screen**: Launch the app and enter your Project URL and Publishable Key directly in the UI.
-2. **Environment Flags (`--dart-define`)**:
+You can provide your credentials in one of two ways:
+1. **Environment Flags (`--dart-define`)**:
    ```bash
    --dart-define=SUPABASE_URL=https://xyz.supabase.co
    --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
    ```
-3. **Configuration File**: Edit [`lib/core/constants/supabase_config.dart`](file:///c:/Users/JakeP/Documents/GitHub/WaitakiOldBoysNetworkFrontend/lib/core/constants/supabase_config.dart).
+2. **Configuration File**: Edit [`lib/core/constants/supabase_config.dart`](file:///c:/Users/JakeP/Documents/GitHub/WaitakiOldBoysNetworkFrontend/lib/core/constants/supabase_config.dart).
 
 ---
 
 ## Supabase Backend & Database Setup
 
-The complete, production-grade schema and migrations are located in [`supabase/migrations/01_complete_backend_setup.sql`](file:///c:/Users/JakeP/Documents/GitHub/WaitakiOldBoysNetworkFrontend/supabase/migrations/01_complete_backend_setup.sql).
+The schema is the numbered set of files in [`supabase/migrations/`](supabase/migrations/). File 01 alone is not enough: later files add columns and close security holes.
 
 ### 1-Click Database Setup in Supabase Dashboard
 1. Open your project at [Supabase Dashboard](https://supabase.com/dashboard).
 2. Go to **SQL Editor** -> **New Query**.
-3. Copy and paste the entire contents of [`supabase/migrations/01_complete_backend_setup.sql`](file:///c:/Users/JakeP/Documents/GitHub/WaitakiOldBoysNetworkFrontend/supabase/migrations/01_complete_backend_setup.sql) and click **Run**.
-4. *(Optional)* To seed sample alumni profiles for testing the Directory and Feed screens, run [`supabase/migrations/02_sample_seed_data.sql`](file:///c:/Users/JakeP/Documents/GitHub/WaitakiOldBoysNetworkFrontend/supabase/migrations/02_sample_seed_data.sql).
+3. Run every file from `01` to `12` in number order, one at a time. `02` is optional sample data for testing.
+4. If you ever re-run an older file, run `12_lock_down_access.sql` again afterwards. Older files bring back looser rules.
+5. In **Authentication**, keep **Confirm email** switched on. Imported records are linked by confirmed email address.
+6. On a test project, run [`supabase/tests/access_rules_test.sql`](supabase/tests/access_rules_test.sql). It stops with an error if an access rule is broken.
 
 This automatically configures:
 - **`profiles`**: Full schema with dual-compatibility for modern and Airtable columns (`Year left School`, `Region`, `What are you up to`, `Name`, etc.)
 - **`posts`**, **`post_likes`**, **`post_comments`**: Post feed, likes toggle, and comment threads
 - **`connections`**: Network invitations, status tracking, and participant restrictions
-- **Row Level Security (RLS)**: Security policies for all tables allowing directory discovery while locking mutations to owner accounts
+- **Row Level Security (RLS)**: Members see each other through the `member_profiles` view, which hides unshared contact details. Visitors who are not signed in see no member data
 - **Storage**: Public `media` bucket with `avatars/` and `posts/` folders & upload policies
 - **Auth Triggers & Sync**: Automatic user creation on signup and column bi-directional synchronization
 - **Realtime Replication**: Realtime subscriptions enabled for posts, likes, comments, and connections

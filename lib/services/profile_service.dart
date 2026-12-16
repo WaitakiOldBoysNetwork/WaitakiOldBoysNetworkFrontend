@@ -178,7 +178,7 @@ class ProfileService {
     if (!SupabaseService.isInitialized) return null;
     try {
       final response = await _client
-          .from('profiles')
+          .from('member_profiles')
           .select('*')
           .or('id.eq.$id,user_id.eq.$id')
           .order('updated_at', ascending: false)
@@ -298,28 +298,41 @@ class ProfileService {
         ? (lookingFor.trim().isEmpty ? null : lookingFor.trim())
         : null;
 
+    // Only fields the caller passed are written, so onboarding keeps imported details.
     final data = <String, dynamic>{
       'user_id': userId,
       'first_name': cleanFirst,
       'last_name': cleanLast,
       'Name': fullName,
-      'headline': headline?.trim(),
-      'What are you up to': headline?.trim(),
+      if (headline != null) ...{
+        'headline': headline.trim(),
+        'What are you up to': headline.trim(),
+      },
       if (gradYear != null) ...{
         'grad_year': gradYear,
         'Year left School': gradYear,
       },
-      'city': city?.trim(),
-      'Region': city?.trim(),
-      'house': house?.trim(),
-      'House': house?.trim(),
-      'industry': industry?.trim(),
-      'Industry': industry?.trim(),
-      'company': company?.trim(),
-      'Company / Organisation': company?.trim(),
-      'bio': bio?.trim(),
-      'Short Bio': bio?.trim(),
-      'Full Bio': bio?.trim(),
+      if (city != null) ...{
+        'city': city.trim(),
+        'Region': city.trim(),
+      },
+      if (house != null) ...{
+        'house': house.trim(),
+        'House': house.trim(),
+      },
+      if (industry != null) ...{
+        'industry': industry.trim(),
+        'Industry': industry.trim(),
+      },
+      if (company != null) ...{
+        'company': company.trim(),
+        'Company / Organisation': company.trim(),
+      },
+      if (bio != null) ...{
+        'bio': bio.trim(),
+        'Short Bio': bio.trim(),
+        'Full Bio': bio.trim(),
+      },
       if (phone != null) ...{
         'phone': phone.trim().isEmpty ? null : phone.trim(),
         'Phone': phone.trim().isEmpty ? null : phone.trim(),
@@ -376,14 +389,14 @@ class ProfileService {
         data: {
           'first_name': cleanFirst,
           'last_name': cleanLast,
-          'headline': headline?.trim(),
+          'headline': ?headline?.trim(),
           if (gradYear != null) 'grad_year': gradYear,
           if (age != null) 'age': age,
-          'city': city?.trim(),
-          'house': house?.trim(),
-          'industry': industry?.trim(),
-          'company': company?.trim(),
-          'bio': bio?.trim(),
+          'city': ?city?.trim(),
+          'house': ?house?.trim(),
+          'industry': ?industry?.trim(),
+          'company': ?company?.trim(),
+          'bio': ?bio?.trim(),
           if (phone != null)
             'phone': phone.trim().isEmpty ? null : phone.trim(),
           if (sharePhoneOnProfile != null)
@@ -418,34 +431,6 @@ class ProfileService {
         invalidateCache();
         notifyProfileChanged();
         return;
-      }
-
-      // Check if there's an UNCLAIMED pre-imported record matching current user's email
-      // Strictly require user_id IS NULL to prevent claiming or overwriting another user's record!
-      final userEmail = SupabaseService.currentUser?.email;
-      if (userEmail != null && userEmail.trim().isNotEmpty) {
-        final unclaimedList = await _client
-            .from('profiles')
-            .select('id, user_id, Email')
-            .filter('user_id', 'is', 'null')
-            .ilike('Email', userEmail.trim())
-            .limit(1);
-
-        if (unclaimedList.isNotEmpty) {
-          final targetRecordId = unclaimedList.first['id'];
-          await _client
-              .from('profiles')
-              .update({
-                'id': userId,
-                'user_id': userId,
-                ...data,
-              })
-              .eq('id', targetRecordId)
-              .filter('user_id', 'is', 'null');
-          invalidateCache();
-          notifyProfileChanged();
-          return;
-        }
       }
 
       // Otherwise insert a new profile row strictly keyed to this authenticated user

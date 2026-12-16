@@ -132,7 +132,7 @@ class DirectoryService {
     int limit = 60,
   }) async {
     if (!SupabaseService.isInitialized) return [];
-    var req = _client.from('profiles').select('*');
+    var req = _client.from('member_profiles').select('*');
 
     if (gradYear != null) {
       req = req.or('grad_year.eq.$gradYear,"Year left School".eq.$gradYear');
@@ -201,7 +201,7 @@ class DirectoryService {
     final profileMap = <String, Profile>{};
     try {
       final firstPass = await _client
-          .from('profiles')
+          .from('member_profiles')
           .select('*')
           .filter('id', 'in', uniqueIds);
       for (final p in firstPass) {
@@ -218,7 +218,7 @@ class DirectoryService {
     if (unresolvedIds.isNotEmpty) {
       try {
         final secondPass = await _client
-            .from('profiles')
+            .from('member_profiles')
             .select('*')
             .filter('user_id', 'in', unresolvedIds);
         for (final p in secondPass) {

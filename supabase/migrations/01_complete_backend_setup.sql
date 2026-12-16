@@ -20,7 +20,8 @@
 --   - Supabase Storage setup for public 'media' bucket (avatars/ and posts/)
 --   - Realtime publication enabling live feeds & connection badges
 --   - Search & foreign-key performance indexes
---   - Completely idempotent (safe to re-run anytime)
+--   - Can be re-run, but ALWAYS run 12_lock_down_access.sql again afterwards:
+--     this file brings back older, looser access rules
 -- =============================================================================
 
 -- -----------------------------------------------------------------------------

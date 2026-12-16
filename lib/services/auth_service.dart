@@ -15,7 +15,6 @@ class AccountStatusResult {
   final int onboardingStep;
   final String? email;
   final String? phone;
-  final String? userId;
 
   const AccountStatusResult({
     required this.hasAccount,
@@ -23,7 +22,6 @@ class AccountStatusResult {
     this.onboardingStep = 1,
     this.email,
     this.phone,
-    this.userId,
   });
 }
 
@@ -102,122 +100,38 @@ class AuthService {
     return str.replaceFirst(RegExp(r'^Exception:\s*'), '').trim();
   }
 
-  /// Checks account existence and onboarding completion status by matching either email or phone.
+  /// Checks, before login, whether an account exists and finished onboarding.
+  /// The database function returns only these two facts, never contact details.
   Future<AccountStatusResult> checkAccountAndOnboardingStatus(
     String identifier,
   ) async {
     final clean = identifier.trim();
     final isEmail = isEmailInput(clean);
 
-    if (clean.isEmpty || !SupabaseService.isInitialized) {
-      return AccountStatusResult(
-        hasAccount: false,
-        onboardingCompleted: false,
-        email: isEmail && clean.isNotEmpty ? clean : null,
-        phone: !isEmail && clean.isNotEmpty ? clean : null,
-      );
-    }
+    AccountStatusResult result({bool hasAccount = false, bool done = false}) =>
+        AccountStatusResult(
+          hasAccount: hasAccount,
+          onboardingCompleted: done,
+          email: isEmail && clean.isNotEmpty ? clean : null,
+          phone: !isEmail && clean.isNotEmpty ? clean : null,
+        );
+
+    if (clean.isEmpty || !SupabaseService.isInitialized) return result();
 
     try {
-      List<dynamic> res;
-      if (isEmail) {
-        res = await _client
-            .from('profiles')
-            .select('*')
-            .or('email.ilike.$clean,Email.ilike.$clean')
-            .limit(1);
-      } else {
-        final cleanDigits = clean.replaceAll(RegExp(r'[\s\-\(\)]'), '');
-        final filters = <String>[
-          'phone.ilike.$clean',
-          '"Phone".ilike.$clean',
-          if (cleanDigits != clean) ...[
-            'phone.ilike.$cleanDigits',
-            '"Phone".ilike.$cleanDigits',
-          ],
-        ];
-        if (cleanDigits.startsWith('0') && cleanDigits.length > 1) {
-          final altIntl = '+64${cleanDigits.substring(1)}';
-          filters.add('phone.ilike.$altIntl');
-          filters.add('"Phone".ilike.$altIntl');
-        } else if (cleanDigits.startsWith('+64') && cleanDigits.length > 3) {
-          final altLocal = '0${cleanDigits.substring(3)}';
-          filters.add('phone.ilike.$altLocal');
-          filters.add('"Phone".ilike.$altLocal');
-        }
-        res = await _client
-            .from('profiles')
-            .select('*')
-            .or(filters.join(','))
-            .limit(1);
-      }
-
-      if (res.isEmpty) {
-        return AccountStatusResult(
-          hasAccount: false,
-          onboardingCompleted: false,
-          email: isEmail ? clean : null,
-          phone: !isEmail ? clean : null,
-        );
-      }
-
-      final row = res.first as Map<String, dynamic>;
-      final userId = (row['user_id'] ?? row['id'])?.toString();
-      final matchedEmail = (row['email'] ?? row['Email'])?.toString().trim();
-      final matchedPhone = (row['phone'] ?? row['Phone'])?.toString().trim();
-
-      bool isCompleted = row['is_onboarded'] == true ||
-          row['onboarding_completed'] == true ||
-          row['is_onboarded'] == 'true' ||
-          row['onboarding_completed'] == 'true';
-
-      if (!isCompleted && userId != null && userId.isNotEmpty) {
-        final prefs = await SharedPreferences.getInstance();
-        if (prefs.getBool('sp_onboarding_completed_$userId') == true) {
-          isCompleted = true;
-        }
-      }
-
-      if (!isCompleted) {
-        final hasName =
-            (row['first_name']?.toString().trim().isNotEmpty ?? false) ||
-                (row['Name']?.toString().trim().isNotEmpty ?? false);
-        final hasAge = row['age'] != null || row['Age'] != null;
-        final hasPhone = matchedPhone != null && matchedPhone.isNotEmpty;
-        final hasHouse =
-            (row['house']?.toString().trim().isNotEmpty ?? false) ||
-                (row['House']?.toString().trim().isNotEmpty ?? false);
-
-        if ((hasName && hasAge && hasPhone) || (hasName && hasHouse)) {
-          isCompleted = true;
-        }
-      }
-
-      final step = int.tryParse(row['onboarding_step']?.toString() ?? '') ?? 1;
-
-      return AccountStatusResult(
-        hasAccount: true,
-        onboardingCompleted: isCompleted,
-        onboardingStep: step,
-        email: (matchedEmail != null && matchedEmail.isNotEmpty)
-            ? matchedEmail
-            : (isEmail ? clean : null),
-        phone: (matchedPhone != null && matchedPhone.isNotEmpty)
-            ? matchedPhone
-            : (!isEmail ? clean : null),
-        userId: userId,
+      final res = await _client.rpc(
+        'account_status',
+        params: {'identifier': clean},
+      );
+      return result(
+        hasAccount: res['has_account'] == true,
+        done: res['onboarded'] == true,
       );
     } catch (e) {
-      if (isNetworkError(e)) {
-        throw Exception(
-          'Unable to connect to the server. Please check your internet connection and try again.',
-        );
-      }
-      return AccountStatusResult(
-        hasAccount: false,
-        onboardingCompleted: false,
-        email: isEmail ? clean : null,
-        phone: !isEmail ? clean : null,
+      throw Exception(
+        isNetworkError(e)
+            ? 'Unable to connect to the server. Please check your internet connection and try again.'
+            : 'Could not check your account right now. Please try again.',
       );
     }
   }
@@ -304,15 +218,8 @@ class AuthService {
     required String password,
   }) async {
     final trimmed = email.trim();
-    String? resolvedEmail = isEmailInput(trimmed) ? trimmed : null;
-    String? resolvedPhone = !isEmailInput(trimmed) ? trimmed : null;
-
-    if (resolvedEmail == null) {
-      final status = await checkAccountAndOnboardingStatus(trimmed);
-      if (status.email != null && status.email!.isNotEmpty) {
-        resolvedEmail = status.email;
-      }
-    }
+    final resolvedEmail = isEmailInput(trimmed) ? trimmed : null;
+    final resolvedPhone = !isEmailInput(trimmed) ? trimmed : null;
 
     final AuthResponse response;
     if (resolvedEmail != null && resolvedEmail.isNotEmpty) {
@@ -411,8 +318,8 @@ class AuthService {
   }
 
   /// Creates or updates the profile row so the user's name and details are persisted
-  /// in the profiles table right after signup. Links pre-imported records
-  /// if matching email or phone is found.
+  /// in the profiles table right after signup. Pre-imported records are linked
+  /// by the database once the email address is confirmed.
   Future<void> ensureProfileExists({
     required String userId,
     String? email,
@@ -482,57 +389,7 @@ class AuthService {
         lastName: lastName,
       );
 
-      // 2. Check if there's an UNCLAIMED pre-imported record with this email or phone that lacks a user_id
-      final unclaimedFilters = <String>[
-        if (cleanEmail != null && cleanEmail.isNotEmpty) ...[
-          'email.ilike.$cleanEmail',
-          'Email.ilike.$cleanEmail',
-        ],
-        if (cleanPhone != null && cleanPhone.isNotEmpty) ...[
-          'phone.ilike.$cleanPhone',
-          '"Phone".ilike.$cleanPhone',
-        ],
-      ];
-
-      if (unclaimedFilters.isNotEmpty) {
-        final unclaimedList = await _client
-            .from('profiles')
-            .select('id, user_id, Email, avatar_url, "Profile Photo"')
-            .filter('user_id', 'is', 'null')
-            .or(unclaimedFilters.join(','))
-            .limit(1);
-
-        if (unclaimedList.isNotEmpty) {
-          final record = unclaimedList.first;
-          final recordId = record['id'];
-          final existingPhoto = record['avatar_url'] ?? record['Profile Photo'];
-          final claimPayload = <String, dynamic>{
-            ...updateFields,
-            if (existingPhoto == null ||
-                existingPhoto.toString().trim().isEmpty)
-              'avatar_url': placeholderAvatar,
-          };
-          try {
-            await _client
-                .from('profiles')
-                .update(claimPayload)
-                .eq('id', recordId)
-                .filter('user_id', 'is', 'null');
-          } catch (e) {
-            if (e.toString().contains('share_phone_on_profile')) {
-              claimPayload.remove('share_phone_on_profile');
-              await _client
-                  .from('profiles')
-                  .update(claimPayload)
-                  .eq('id', recordId)
-                  .filter('user_id', 'is', 'null');
-            }
-          }
-          return;
-        }
-      }
-
-      // 3. Insert new row strictly keyed to this authenticated user
+      // 2. Insert new row strictly keyed to this authenticated user
       final insertPayload = <String, dynamic>{
         ...updateFields,
         'avatar_url': placeholderAvatar,

@@ -2,7 +2,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/constants/app_colors.dart';
-import '../../core/constants/supabase_config.dart';
 import '../../services/auth_service.dart';
 import '../../services/directory_service.dart';
 import '../../services/feed_service.dart';
@@ -10,7 +9,6 @@ import '../../services/profile_service.dart';
 import '../../services/supabase_service.dart';
 import '../home_navigation_screen.dart';
 import '../onboarding/onboarding_wizard_screen.dart';
-import '../setup/setup_screen.dart';
 import 'auth_screen.dart';
 
 class AuthGate extends StatefulWidget {
@@ -21,7 +19,6 @@ class AuthGate extends StatefulWidget {
 }
 
 class _AuthGateState extends State<AuthGate> {
-  bool _isConfigured = SupabaseConfig.isConfigured;
   final _profileService = ProfileService();
   StreamSubscription<AuthState>? _authSubscription;
 
@@ -35,7 +32,7 @@ class _AuthGateState extends State<AuthGate> {
     super.initState();
     ProfileService.onboardingStateVersion
         .addListener(_handleOnboardingVersionChanged);
-    if (_isConfigured && SupabaseService.isInitialized) {
+    if (SupabaseService.isInitialized) {
       _initAuth();
     } else {
       _isLoading = false;
@@ -60,14 +57,6 @@ class _AuthGateState extends State<AuthGate> {
         _isLoading = false;
       });
     }
-  }
-
-  void _onConfigured() {
-    setState(() {
-      _isConfigured = true;
-      _isLoading = true;
-    });
-    _initAuth();
   }
 
   void _initAuth() {
@@ -207,10 +196,6 @@ class _AuthGateState extends State<AuthGate> {
 
   @override
   Widget build(BuildContext context) {
-    if (!_isConfigured || !SupabaseService.isInitialized) {
-      return SetupScreen(onConfigured: _onConfigured);
-    }
-
     if (_isLoading) {
       return Scaffold(
         backgroundColor: AppColors.bg(context),
