@@ -44,6 +44,10 @@ DO $$ BEGIN
     'a phone number must not claim an imported record';
 END $$;
 
+-- A spare copy of A's row from an older version, still sharing everything.
+INSERT INTO public.profiles (user_id, first_name, email, phone, share_phone_on_profile) VALUES
+  ('00000000-0000-4000-8000-00000000000a', 'Copy', 'victim@example.test', '021 555 0003', true);
+
 INSERT INTO storage.objects (bucket_id, name, owner_id) VALUES
   ('media', 'avatars/access-test-a.jpg', '00000000-0000-4000-8000-00000000000a'),
   ('media', 'avatars/access-test-b.jpg', '00000000-0000-4000-8000-00000000000b');
@@ -78,6 +82,8 @@ SELECT set_config('request.jwt.claims',
 SET LOCAL ROLE authenticated;
 DO $$ DECLARE n int; BEGIN
   ASSERT (SELECT count(*) FROM public.profiles) = 1, 'members read only their own profiles row';
+  ASSERT NOT EXISTS (SELECT 1 FROM public.member_profiles WHERE first_name = 'Copy'),
+    'spare copies of a profile must stay hidden';
   ASSERT (SELECT email IS NULL AND phone IS NULL AND company = 'Wool Co'
           FROM public.member_profiles WHERE user_id = '00000000-0000-4000-8000-00000000000a'),
     'other members are visible without unshared contact details';

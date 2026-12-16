@@ -12,14 +12,6 @@
 -- -----------------------------------------------------------------------------
 ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS share_email_on_profile boolean;
 
--- Until now the app could only keep this choice in the login metadata.
-UPDATE public.profiles p
-SET share_email_on_profile = (u.raw_user_meta_data->>'share_email_on_profile')::boolean
-FROM auth.users u
-WHERE u.id = p.user_id
-  AND p.share_email_on_profile IS NULL
-  AND u.raw_user_meta_data->>'share_email_on_profile' IN ('true', 'false');
-
 -- A member's row must carry their id in BOTH columns. Matching only one let a member
 -- point the other at someone else, whose next save then landed in both rows.
 -- Repair older rows first: a row whose id is a login belongs to that login...
@@ -37,6 +29,15 @@ WHERE p.id IN (
   ORDER BY user_id, (id = user_id) DESC, created_at
 )
   AND p.id <> p.user_id;
+
+-- Until now the app could only keep this choice in the login metadata.
+-- Runs after the repair above, because it finds the login through user_id.
+UPDATE public.profiles p
+SET share_email_on_profile = (u.raw_user_meta_data->>'share_email_on_profile')::boolean
+FROM auth.users u
+WHERE u.id = p.user_id
+  AND p.share_email_on_profile IS NULL
+  AND u.raw_user_meta_data->>'share_email_on_profile' IN ('true', 'false');
 
 DROP POLICY IF EXISTS "Profiles are readable by everyone" ON public.profiles;
 DROP POLICY IF EXISTS "Users can read their own profile" ON public.profiles;
@@ -70,7 +71,10 @@ SELECT
        THEN email END AS email,
   CASE WHEN user_id = auth.uid() OR share_phone_on_profile
        THEN phone END AS phone
-FROM public.profiles;
+FROM public.profiles
+-- Hides spare copies of a member's row: saves no longer reach them, so their
+-- sharing choices go stale.
+WHERE user_id IS NULL OR user_id = id;
 
 -- Supabase grants new views to everyone by default, including writes.
 REVOKE ALL ON public.member_profiles FROM PUBLIC, anon, authenticated;
