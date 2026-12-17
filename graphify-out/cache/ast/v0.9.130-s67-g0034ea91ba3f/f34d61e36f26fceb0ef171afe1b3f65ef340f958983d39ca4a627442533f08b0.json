@@ -1,0 +1,1 @@
+{"nodes": [{"id": "$graphify-root$_supabase_tests_access_rules_test_sql", "label": "access_rules_test.sql", "file_type": "code", "source_file": "supabase/tests/access_rules_test.sql", "source_location": null}], "edges": []}
