@@ -13,6 +13,7 @@ import '../../../services/feed_service.dart';
 import '../../../services/profile_service.dart';
 import '../create_post_screen.dart';
 import 'post_composer_helpers.dart';
+import '../../../core/constants/app_tokens.dart';
 
 export 'post_composer_helpers.dart' show PostComposerPreset;
 
@@ -263,7 +264,7 @@ class _CreatePostDialogState extends State<CreatePostDialog> {
           vertical: 24,
         ),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
         ),
         elevation: 8,
         child: ConstrainedBox(
@@ -287,7 +288,7 @@ class _CreatePostDialogState extends State<CreatePostDialog> {
                       child: Text(
                         PostComposerHelpers.titleForPreset(widget.preset),
                         style: TextStyle(
-                          fontSize: 18,
+                          fontSize: AppFontSize.headline,
                           fontWeight: FontWeight.w700,
                           color: AppColors.heading(context),
                         ),
@@ -326,7 +327,7 @@ class _CreatePostDialogState extends State<CreatePostDialog> {
                           ? Text(
                               profile?.initials ?? 'OB',
                               style: TextStyle(
-                                fontSize: 12,
+                                fontSize: AppFontSize.caption,
                                 fontWeight: FontWeight.bold,
                                 color: AppColors.brand(context),
                               ),
@@ -342,7 +343,7 @@ class _CreatePostDialogState extends State<CreatePostDialog> {
                             profile?.fullName ?? 'Waitakian',
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
-                              fontSize: 14.5,
+                              fontSize: AppFontSize.body,
                               color: AppColors.heading(context),
                             ),
                             maxLines: 1,
@@ -356,7 +357,7 @@ class _CreatePostDialogState extends State<CreatePostDialog> {
                             ),
                             decoration: BoxDecoration(
                               color: AppColors.cardMuted(context),
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(AppRadius.md),
                               border: Border.all(color: AppColors.line(context)),
                             ),
                             child: Row(
@@ -372,7 +373,7 @@ class _CreatePostDialogState extends State<CreatePostDialog> {
                                   child: Text(
                                     'Visible to all Old Boys',
                                     style: TextStyle(
-                                      fontSize: 11,
+                                      fontSize: AppFontSize.caption2,
                                       color: AppColors.subtext(context),
                                       fontWeight: FontWeight.w500,
                                     ),
@@ -431,7 +432,7 @@ class _CreatePostDialogState extends State<CreatePostDialog> {
                   maxLines: 6,
                   minLines: 4,
                   autofocus: true,
-                  style: const TextStyle(fontSize: 15, height: 1.5),
+                  style: const TextStyle(fontSize: AppFontSize.body, height: 1.5),
                   decoration: InputDecoration(
                     hintText: PostComposerHelpers.hintTextForPreset(widget.preset),
                     border: InputBorder.none,
@@ -449,7 +450,7 @@ class _CreatePostDialogState extends State<CreatePostDialog> {
                     alignment: Alignment.topRight,
                     children: [
                       ClipRRect(
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(AppRadius.md),
                         child: Container(
                           constraints: const BoxConstraints(maxHeight: 220),
                           width: double.infinity,

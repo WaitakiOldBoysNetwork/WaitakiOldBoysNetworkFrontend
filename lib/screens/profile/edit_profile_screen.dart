@@ -10,6 +10,7 @@ import '../../core/widgets/delete_account_dialog.dart';
 import '../../models/profile.dart';
 import '../../services/profile_service.dart';
 import '../auth/auth_gate.dart';
+import '../../core/constants/app_tokens.dart';
 
 class EditProfileScreen extends StatefulWidget {
   final Profile profile;
@@ -487,7 +488,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           ),
           title: const Text(
             'Edit Profile',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+            style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppFontSize.headline),
           ),
         actions: [
           Padding(
@@ -525,7 +526,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   Text(
                     'Profile Banner',
                     style: TextStyle(
-                      fontSize: 14,
+                      fontSize: AppFontSize.callout,
                       fontWeight: FontWeight.bold,
                       color: AppColors.heading(context),
                     ),
@@ -535,7 +536,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     height: 140,
                     clipBehavior: Clip.antiAlias,
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
                       gradient: const LinearGradient(
                         colors: [AppColors.navyDark, AppColors.navyPrimary],
                         begin: Alignment.topLeft,
@@ -616,7 +617,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                   ),
                                   decoration: BoxDecoration(
                                     color: Colors.black.withValues(alpha: 0.6),
-                                    borderRadius: BorderRadius.circular(20),
+                                    borderRadius: BorderRadius.circular(AppRadius.xl),
                                   ),
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
@@ -634,7 +635,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                         'Uploading banner...',
                                         style: TextStyle(
                                           color: Colors.white,
-                                          fontSize: 13,
+                                          fontSize: AppFontSize.footnote,
                                           fontWeight: FontWeight.w600,
                                         ),
                                       ),
@@ -691,7 +692,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   const SizedBox(height: 6),
                   Text(
                     'Recommended size: 1200 x 400 px (PNG, JPG, or WebP).',
-                    style: TextStyle(fontSize: 11.5, color: AppColors.muted(context)),
+                    style: TextStyle(fontSize: AppFontSize.caption, color: AppColors.muted(context)),
                   ),
                   const SizedBox(height: 24),
 
@@ -699,7 +700,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   Text(
                     'Personal Information',
                     style: TextStyle(
-                      fontSize: 14,
+                      fontSize: AppFontSize.callout,
                       fontWeight: FontWeight.bold,
                       color: AppColors.heading(context),
                     ),
@@ -752,7 +753,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   Material(
                     color: AppColors.cardMuted(context),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
                       side: BorderSide(color: AppColors.line(context)),
                     ),
                     clipBehavior: Clip.antiAlias,
@@ -764,7 +765,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           child: Text(
                             'Share my contact info',
                             style: TextStyle(
-                              fontSize: 13.5,
+                              fontSize: AppFontSize.callout,
                               fontWeight: FontWeight.w700,
                               color: AppColors.heading(context),
                             ),
@@ -777,7 +778,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           title: Text(
                             'Share email address',
                             style: TextStyle(
-                              fontSize: 13.5,
+                              fontSize: AppFontSize.callout,
                               fontWeight: FontWeight.w600,
                               color: AppColors.heading(context),
                             ),
@@ -785,12 +786,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           subtitle: Text(
                             'Allow other Old Boys to view your email',
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: AppFontSize.caption,
                               color: AppColors.subtext(context),
                             ),
                           ),
                           value: _shareEmailOnProfile,
-                          activeTrackColor: AppColors.navyPrimary,
                           onChanged: (val) {
                             setState(() => _shareEmailOnProfile = val);
                           },
@@ -803,7 +803,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           title: Text(
                             'Share phone number',
                             style: TextStyle(
-                              fontSize: 13.5,
+                              fontSize: AppFontSize.callout,
                               fontWeight: FontWeight.w600,
                               color: AppColors.heading(context),
                             ),
@@ -811,12 +811,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           subtitle: Text(
                             'Allow other Old Boys to view your phone number',
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: AppFontSize.caption,
                               color: AppColors.subtext(context),
                             ),
                           ),
                           value: _sharePhoneOnProfile,
-                          activeTrackColor: AppColors.navyPrimary,
                           onChanged: (val) {
                             setState(() => _sharePhoneOnProfile = val);
                           },
@@ -830,7 +829,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   Text(
                     'Waitaki Heritage',
                     style: TextStyle(
-                      fontSize: 14,
+                      fontSize: AppFontSize.callout,
                       fontWeight: FontWeight.bold,
                       color: AppColors.heading(context),
                     ),
@@ -885,7 +884,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   Text(
                     'Location & Profession',
                     style: TextStyle(
-                      fontSize: 14,
+                      fontSize: AppFontSize.callout,
                       fontWeight: FontWeight.bold,
                       color: AppColors.heading(context),
                     ),
@@ -969,7 +968,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   Text(
                     'Community & Mentoring',
                     style: TextStyle(
-                      fontSize: 14,
+                      fontSize: AppFontSize.callout,
                       fontWeight: FontWeight.bold,
                       color: AppColors.heading(context),
                     ),
@@ -1008,7 +1007,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   Text(
                     'About & Bio',
                     style: TextStyle(
-                      fontSize: 14,
+                      fontSize: AppFontSize.callout,
                       fontWeight: FontWeight.bold,
                       color: AppColors.heading(context),
                     ),
@@ -1039,7 +1038,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     padding: const EdgeInsets.all(18),
                     decoration: BoxDecoration(
                       color: AppColors.danger(context).withValues(alpha: 0.06),
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
                       border: Border.all(
                         color: AppColors.danger(context).withValues(alpha: 0.25),
                         width: 1,
@@ -1059,7 +1058,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                             Text(
                               'Danger Zone',
                               style: TextStyle(
-                                fontSize: 14,
+                                fontSize: AppFontSize.callout,
                                 fontWeight: FontWeight.bold,
                                 color: AppColors.danger(context),
                               ),
@@ -1070,7 +1069,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         Text(
                           'Permanently delete your Waitaki Old Boys Network account, profile, posts, connections, and personal data. This action cannot be reversed.',
                           style: TextStyle(
-                            fontSize: 12.5,
+                            fontSize: AppFontSize.footnote,
                             color: AppColors.subtext(context),
                             height: 1.4,
                           ),
@@ -1086,7 +1085,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                               vertical: 10,
                             ),
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
+                              borderRadius: BorderRadius.circular(AppRadius.sm),
                             ),
                           ),
                           icon: _isDeleting

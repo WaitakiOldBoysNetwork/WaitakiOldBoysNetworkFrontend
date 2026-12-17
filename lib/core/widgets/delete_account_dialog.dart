@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
+import '../constants/app_tokens.dart';
 
 /// Confirmation dialog for permanent account deletion requiring an explicit
 /// typed `DELETE` safeguard to prevent accidental one-click erasure.
@@ -35,7 +36,7 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
     final dangerColor = AppColors.danger(context);
 
     return AlertDialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
       title: Row(
         children: [
           Container(
@@ -56,7 +57,7 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
               'Delete Account?',
               style: TextStyle(
                 fontWeight: FontWeight.bold,
-                fontSize: 18,
+                fontSize: AppFontSize.headline,
                 color: AppColors.heading(context),
               ),
             ),
@@ -71,7 +72,7 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
             Text(
               'This action is permanent and cannot be undone. All your profile information, Waitaki heritage data, posts, comments, likes, and network connections will be completely erased.',
               style: TextStyle(
-                fontSize: 13.5,
+                fontSize: AppFontSize.callout,
                 color: AppColors.subtext(context),
                 height: 1.4,
               ),
@@ -80,7 +81,7 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
             Text(
               'To confirm permanent deletion, type DELETE below:',
               style: TextStyle(
-                fontSize: 12.5,
+                fontSize: AppFontSize.footnote,
                 fontWeight: FontWeight.w600,
                 color: AppColors.heading(context),
               ),

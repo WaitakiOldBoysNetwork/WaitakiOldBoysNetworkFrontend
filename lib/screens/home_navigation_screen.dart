@@ -21,6 +21,7 @@ import 'legal/legal_screens.dart';
 import 'network/connections_screen.dart';
 import 'onboarding/onboarding_wizard_screen.dart';
 import 'profile/profile_screen.dart';
+import '../core/constants/app_tokens.dart';
 
 class HomeNavigationScreen extends StatefulWidget {
   final int initialIndex;
@@ -233,7 +234,7 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
         ),
         title: Row(
           children: [
@@ -253,7 +254,7 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
             Text(
               'Sign Out',
               style: TextStyle(
-                fontSize: 18,
+                fontSize: AppFontSize.headline,
                 fontWeight: FontWeight.bold,
                 color: AppColors.heading(ctx),
               ),
@@ -262,7 +263,7 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
         ),
         content: Text(
           'Are you sure you want to sign out of the Waitaki Old Boys Network?',
-          style: TextStyle(color: AppColors.subtext(ctx), fontSize: 14),
+          style: TextStyle(color: AppColors.subtext(ctx), fontSize: AppFontSize.callout),
         ),
         actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         actions: [
@@ -271,7 +272,7 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
             style: TextButton.styleFrom(
               foregroundColor: AppColors.subtext(ctx),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(AppRadius.sm),
               ),
             ),
             child: const Text('Cancel'),
@@ -284,7 +285,7 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
               elevation: 0,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(AppRadius.sm),
               ),
             ),
             child: const Text(
@@ -497,7 +498,7 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
             child: Text(
               'Waitaki Old Boys',
               style: TextStyle(
-                fontSize: 17,
+                fontSize: AppFontSize.headline,
                 fontWeight: FontWeight.w800,
                 color: AppColors.heading(context),
                 letterSpacing: -0.3,
@@ -551,7 +552,7 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
                         style: TextStyle(
                           color: AppColors.heading(context),
                           fontWeight: FontWeight.w600,
-                          fontSize: 13,
+                          fontSize: AppFontSize.footnote,
                         ),
                       ),
                     ),
@@ -570,7 +571,7 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
                         vertical: 8,
                       ),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(AppRadius.sm),
                       ),
                       elevation: 0,
                     ),
@@ -578,7 +579,7 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
                       'Complete Setup',
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
-                        fontSize: 13,
+                        fontSize: AppFontSize.footnote,
                       ),
                     ),
                   ),
@@ -599,7 +600,7 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
                     style: TextStyle(
                       color: AppColors.heading(context),
                       fontWeight: FontWeight.w600,
-                      fontSize: 13.5,
+                      fontSize: AppFontSize.callout,
                     ),
                   ),
                 ),
@@ -614,7 +615,7 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
                       vertical: 8,
                     ),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
                     ),
                     elevation: 0,
                   ),
@@ -622,7 +623,7 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
                     'Complete Setup',
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
-                      fontSize: 13,
+                      fontSize: AppFontSize.footnote,
                     ),
                   ),
                 ),
@@ -720,7 +721,7 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
                             elevation: 0,
                             padding: const EdgeInsets.symmetric(vertical: 12),
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
+                              borderRadius: BorderRadius.circular(AppRadius.md),
                             ),
                           ),
                           icon: const Icon(
@@ -731,7 +732,7 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
                           label: const Text(
                             'Share Post',
                             style: TextStyle(
-                              fontSize: 13.5,
+                              fontSize: AppFontSize.callout,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 0.2,
                             ),
@@ -744,7 +745,7 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
                           message: 'Share Post',
                           child: InkWell(
                             onTap: _openCreatePost,
-                            borderRadius: BorderRadius.circular(14),
+                            borderRadius: BorderRadius.circular(AppRadius.lg),
                             child: Padding(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 8,
@@ -780,7 +781,7 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
                                   Text(
                                     'Post',
                                     style: TextStyle(
-                                      fontSize: 10.5,
+                                      fontSize: AppFontSize.caption2,
                                       fontWeight: FontWeight.w600,
                                       color: AppColors.body(context),
                                     ),
@@ -834,7 +835,7 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
         color: Colors.transparent,
         child: InkWell(
           onTap: () => ThemeService().toggleTheme(),
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             child: Row(
@@ -849,7 +850,7 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
                   child: Text(
                     isDark ? 'Light Mode' : 'Dark Mode',
                     style: TextStyle(
-                      fontSize: 13.5,
+                      fontSize: AppFontSize.callout,
                       fontWeight: FontWeight.w600,
                       color: AppColors.body(context),
                     ),
@@ -886,7 +887,7 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
                   message: 'Waitaki Old Boys Network',
                   child: InkWell(
                     onTap: () => _navigateToIndex(0),
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(AppRadius.md),
                     child: Image.asset(
                       'assets/images/logo.png',
                       height: 46,
@@ -928,7 +929,7 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
             excludeSemantics: true,
             child: InkWell(
               onTap: () => _navigateToIndex(0),
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(AppRadius.md),
               child: Image.asset(
                 'assets/images/logo.png',
                 height: 46,
@@ -942,7 +943,7 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
           Expanded(
             child: InkWell(
               onTap: () => _navigateToIndex(0),
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(AppRadius.sm),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
@@ -950,7 +951,7 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
                   Text(
                     'Waitaki Old Boys',
                     style: TextStyle(
-                      fontSize: 15,
+                      fontSize: AppFontSize.body,
                       fontWeight: FontWeight.w800,
                       color: AppColors.heading(context),
                       letterSpacing: -0.3,
@@ -965,7 +966,7 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
                         TextSpan(
                           text: 'Network',
                           style: TextStyle(
-                            fontSize: 12.5,
+                            fontSize: AppFontSize.footnote,
                             fontWeight: FontWeight.w700,
                             color: AppColors.isDark(context)
                                 ? AppColors.goldAccent
@@ -976,7 +977,7 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
                         TextSpan(
                           text: ' • Est. 1883',
                           style: TextStyle(
-                            fontSize: 10.5,
+                            fontSize: AppFontSize.caption2,
                             color: AppColors.muted(context),
                             fontWeight: FontWeight.w500,
                           ),
@@ -1032,7 +1033,7 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
             message: title,
             child: InkWell(
               onTap: () => _navigateToIndex(index),
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(AppRadius.md),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
                 width: 64,
@@ -1041,7 +1042,7 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
                   color: isSelected
                       ? AppColors.brand(context).withValues(alpha: 0.12)
                       : Colors.transparent,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                 ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -1065,7 +1066,7 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
                       overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        fontSize: 10.5,
+                        fontSize: AppFontSize.caption2,
                         fontWeight:
                             isSelected ? FontWeight.w700 : FontWeight.w600,
                         color: isSelected
@@ -1089,7 +1090,7 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
         color: isSelected
             ? AppColors.brand(context).withValues(alpha: 0.12)
             : Colors.transparent,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.start,
@@ -1106,7 +1107,7 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
             child: Text(
               title,
               style: TextStyle(
-                fontSize: 14,
+                fontSize: AppFontSize.callout,
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
                 color: isSelected
                     ? AppColors.heading(context)
@@ -1120,12 +1121,12 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
               decoration: BoxDecoration(
                 color: AppColors.crimson,
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(AppRadius.md),
               ),
               child: Text(
                 '$badgeCount',
                 style: const TextStyle(
-                  fontSize: 10.5,
+                  fontSize: AppFontSize.caption2,
                   fontWeight: FontWeight.bold,
                   color: Colors.white,
                 ),
@@ -1139,7 +1140,7 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
       child: InkWell(
         onTap: () => _navigateToIndex(index),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         child: content,
       ),
     );
@@ -1181,7 +1182,7 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
             const Flexible(
               child: Text(
                 'My Profile',
-                style: TextStyle(fontSize: 13),
+                style: TextStyle(fontSize: AppFontSize.footnote),
                 overflow: TextOverflow.ellipsis,
               ),
             ),
@@ -1204,7 +1205,7 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
             Flexible(
               child: Text(
                 isDark ? 'Light Mode' : 'Dark Mode',
-                style: const TextStyle(fontSize: 13),
+                style: const TextStyle(fontSize: AppFontSize.footnote),
                 overflow: TextOverflow.ellipsis,
               ),
             ),
@@ -1225,7 +1226,7 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
             Flexible(
               child: Text(
                 'Text Size: ${themeService.textScaleLabel}',
-                style: const TextStyle(fontSize: 13),
+                style: const TextStyle(fontSize: AppFontSize.footnote),
                 overflow: TextOverflow.ellipsis,
               ),
             ),
@@ -1246,7 +1247,7 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
             const Flexible(
               child: Text(
                 'Terms & Conditions',
-                style: TextStyle(fontSize: 13),
+                style: TextStyle(fontSize: AppFontSize.footnote),
                 overflow: TextOverflow.ellipsis,
               ),
             ),
@@ -1267,7 +1268,7 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
             const Flexible(
               child: Text(
                 'Privacy Policy',
-                style: TextStyle(fontSize: 13),
+                style: TextStyle(fontSize: AppFontSize.footnote),
                 overflow: TextOverflow.ellipsis,
               ),
             ),
@@ -1290,7 +1291,7 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
               child: Text(
                 'Sign Out',
                 style: TextStyle(
-                  fontSize: 13,
+                  fontSize: AppFontSize.footnote,
                   color: AppColors.heading(ctx),
                   fontWeight: FontWeight.w600,
                 ),
@@ -1316,7 +1317,7 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
               child: Text(
                 'Delete Account',
                 style: TextStyle(
-                  fontSize: 13,
+                  fontSize: AppFontSize.footnote,
                   color: AppColors.danger(ctx),
                   fontWeight: FontWeight.w600,
                 ),
@@ -1349,7 +1350,7 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
           color: AppColors.cardMuted(context),
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(AppRadius.sm),
           border: Border.all(color: AppColors.line(context)),
         ),
         child: Column(
@@ -1363,7 +1364,7 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
             Text(
               'Menu',
               style: TextStyle(
-                fontSize: 10,
+                fontSize: AppFontSize.caption2,
                 fontWeight: FontWeight.w600,
                 color: AppColors.subtext(context),
               ),
@@ -1376,7 +1377,7 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
         decoration: BoxDecoration(
           color: AppColors.cardMuted(context),
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(AppRadius.sm),
           border: Border.all(color: AppColors.line(context)),
         ),
         child: Row(
@@ -1391,7 +1392,7 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
             Text(
               'Menu',
               style: TextStyle(
-                fontSize: 11,
+                fontSize: AppFontSize.caption2,
                 fontWeight: FontWeight.w600,
                 color: AppColors.subtext(context),
               ),
@@ -1408,7 +1409,7 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
         tooltip: 'Account Menu',
         padding: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           side: BorderSide(color: AppColors.line(context)),
         ),
         offset: offset,
@@ -1442,7 +1443,7 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
                     message: profile?.fullName ?? 'My Profile',
                     child: InkWell(
                       onTap: () => _navigateToIndex(3),
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: BorderRadius.circular(AppRadius.xl),
                       child: CircleAvatar(
                         radius: 17,
                         backgroundColor:
@@ -1456,7 +1457,7 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
                             ? Text(
                                 profile?.initials ?? 'OB',
                                 style: TextStyle(
-                                  fontSize: 11,
+                                  fontSize: AppFontSize.caption2,
                                   fontWeight: FontWeight.bold,
                                   color: AppColors.brand(context),
                                 ),
@@ -1482,7 +1483,7 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
                   excludeSemantics: true,
                   child: InkWell(
                     onTap: () => _navigateToIndex(3),
-                    borderRadius: BorderRadius.circular(20),
+                    borderRadius: BorderRadius.circular(AppRadius.xl),
                     child: CircleAvatar(
                       radius: 18,
                       backgroundColor:
@@ -1496,7 +1497,7 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
                           ? Text(
                               profile?.initials ?? 'OB',
                               style: TextStyle(
-                                fontSize: 12,
+                                fontSize: AppFontSize.caption,
                                 fontWeight: FontWeight.bold,
                                 color: AppColors.brand(context),
                               ),
@@ -1516,7 +1517,7 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
                         Text(
                           profile?.fullName ?? 'Waitakian Old Boy',
                           style: TextStyle(
-                            fontSize: 13,
+                            fontSize: AppFontSize.footnote,
                             fontWeight: FontWeight.bold,
                             color: AppColors.heading(context),
                           ),
@@ -1528,7 +1529,7 @@ class _HomeNavigationScreenState extends State<HomeNavigationScreen> {
                               ? 'Class of ${profile!.gradYear}'
                               : 'Alumni Network',
                           style: TextStyle(
-                            fontSize: 11,
+                            fontSize: AppFontSize.caption2,
                             color: AppColors.muted(context),
                           ),
                           maxLines: 1,

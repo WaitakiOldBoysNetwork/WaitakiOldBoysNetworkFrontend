@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_tokens.dart';
 
 /// Composer launch preset so composer quick actions lead to tailored flows.
 enum PostComposerPreset {
@@ -159,7 +160,7 @@ class ComposerErrorBanner extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
           color: bgColor,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           border: Border.all(color: borderColor),
         ),
         child: Row(
@@ -170,7 +171,7 @@ class ComposerErrorBanner extends StatelessWidget {
               child: Text(
                 message,
                 style: TextStyle(
-                  fontSize: 13,
+                  fontSize: AppFontSize.footnote,
                   color: textColor,
                   fontWeight: FontWeight.w500,
                 ),

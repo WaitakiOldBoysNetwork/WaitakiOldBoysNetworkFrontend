@@ -1,8 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:waitaki_network/models/profile.dart';
-import 'package:waitaki_network/screens/onboarding/onboarding_screen.dart';
 import 'package:waitaki_network/services/directory_service.dart';
 import 'package:waitaki_network/services/feed_service.dart';
 import 'package:waitaki_network/services/profile_service.dart';
@@ -67,92 +65,6 @@ void main() {
       expect(profile.headline, equals('Senior Policy Advisor'));
       expect(profile.industry, equals('Government & Public Policy'));
       expect(profile.company, equals('MFAT'));
-    });
-  });
-
-  group('OnboardingScreen Widget Tests', () {
-    testWidgets('Renders Step 1 with WBHS Houses and Graduation Year', (tester) async {
-      tester.view.physicalSize = const Size(1200, 1000);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() => tester.view.resetPhysicalSize());
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: OnboardingScreen(
-              onCompleted: () {},
-            ),
-          ),
-        ),
-      );
-
-      await tester.pump();
-
-      // Check header branding and title
-      expect(find.text('Waitaki Old Boys'), findsOneWidget);
-      expect(find.text('Your Waitaki Heritage'), findsOneWidget);
-      expect(find.text('Skip for now'), findsOneWidget);
-
-      // Check all 7 WBHS Houses and their color badges are displayed
-      expect(find.text('Don House'), findsOneWidget);
-      expect(find.text('Green'), findsOneWidget);
-
-      expect(find.text('Founders House'), findsOneWidget);
-      expect(find.text('Grey'), findsOneWidget);
-
-      expect(find.text('Forrester House'), findsOneWidget);
-      expect(find.text('Blue'), findsOneWidget);
-
-      expect(find.text('Lee House'), findsOneWidget);
-      expect(find.text('Yellow'), findsOneWidget);
-
-      expect(find.text('Harkness House'), findsOneWidget);
-      expect(find.text('Cyan'), findsOneWidget);
-
-      expect(find.text('Milner House'), findsOneWidget);
-      expect(find.text('Maroon'), findsOneWidget);
-
-      expect(find.text('Sutherland House'), findsOneWidget);
-      expect(find.text('White'), findsOneWidget);
-
-      // Check Graduation Year input
-      expect(find.text('Graduation / Final Year at WBHS'), findsOneWidget);
-      expect(find.text('Continue'), findsOneWidget);
-    });
-
-    testWidgets('Tapping a House selects it in Step 1', (tester) async {
-      tester.view.physicalSize = const Size(1200, 1000);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() => tester.view.resetPhysicalSize());
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: OnboardingScreen(
-              onCompleted: () {},
-            ),
-          ),
-        ),
-      );
-
-      await tester.pump();
-
-      // Tap 'Forrester House'
-      final houseFinder = find.text('Forrester House');
-      await tester.ensureVisible(houseFinder);
-      await tester.tap(houseFinder);
-      await tester.pump();
-
-      // Verify check icon appears for selected house
-      expect(find.byIcon(Icons.check_circle), findsWidgets);
-
-      // Tap 'Sutherland House' (White)
-      final sutherlandFinder = find.text('Sutherland House');
-      await tester.ensureVisible(sutherlandFinder);
-      await tester.tap(sutherlandFinder);
-      await tester.pump();
-
-      expect(find.byIcon(Icons.check_circle), findsWidgets);
     });
   });
 

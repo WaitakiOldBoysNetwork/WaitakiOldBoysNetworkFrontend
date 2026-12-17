@@ -5,6 +5,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/date_formatter.dart';
 import '../../../models/connection.dart';
 import '../../../models/profile.dart';
+import '../../../core/constants/app_tokens.dart';
 
 class OldBoyCard extends StatelessWidget {
   final Profile profile;
@@ -42,7 +43,7 @@ class OldBoyCard extends StatelessWidget {
         return Card(
           child: InkWell(
             onTap: onTapProfile,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
             child: Padding(
               padding: EdgeInsets.all(isCompact ? 14 : 16),
               child: isCompact
@@ -94,7 +95,7 @@ class OldBoyCard extends StatelessWidget {
           ? Text(
               profile.initials,
               style: TextStyle(
-                fontSize: radius >= 26 ? 16 : 14,
+                fontSize: radius >= 26 ? AppFontSize.headline : AppFontSize.callout,
                 fontWeight: FontWeight.bold,
                 color: AppColors.brand(context),
               ),
@@ -116,7 +117,7 @@ class OldBoyCard extends StatelessWidget {
             Text(
               profile.fullName,
               style: TextStyle(
-                fontSize: 15.5,
+                fontSize: AppFontSize.body,
                 fontWeight: FontWeight.w700,
                 color: AppColors.heading(context),
               ),
@@ -131,12 +132,12 @@ class OldBoyCard extends StatelessWidget {
                 ),
                 decoration: BoxDecoration(
                   color: AppColors.brand(context).withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
                 ),
                 child: Text(
                   DateFormatter.shortGradYear(profile.gradYear),
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: AppFontSize.caption2,
                     fontWeight: FontWeight.w700,
                     color: AppColors.brand(context),
                   ),
@@ -150,7 +151,7 @@ class OldBoyCard extends StatelessWidget {
           Text(
             profile.headline!,
             style: TextStyle(
-              fontSize: 13,
+              fontSize: AppFontSize.footnote,
               color: AppColors.subtext(context),
             ),
             maxLines: 2,
@@ -161,7 +162,7 @@ class OldBoyCard extends StatelessWidget {
           Text(
             profile.bio!,
             style: TextStyle(
-              fontSize: 13,
+              fontSize: AppFontSize.footnote,
               color: AppColors.subtext(context),
             ),
             maxLines: 2,
@@ -182,7 +183,7 @@ class OldBoyCard extends StatelessWidget {
                 child: Text(
                   profile.city!,
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: AppFontSize.caption,
                     color: AppColors.muted(context),
                   ),
                   maxLines: 1,
@@ -202,12 +203,12 @@ class OldBoyCard extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
           color: AppColors.cardMuted(context),
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(AppRadius.sm),
         ),
         child: Text(
           'You',
           style: TextStyle(
-            fontSize: 12,
+            fontSize: AppFontSize.caption,
             fontWeight: FontWeight.w600,
             color: AppColors.muted(context),
           ),
@@ -222,7 +223,7 @@ class OldBoyCard extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           decoration: BoxDecoration(
             color: AppColors.cardMuted(context),
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(AppRadius.sm),
             border: Border.all(color: AppColors.line(context)),
           ),
           child: Row(
@@ -237,7 +238,7 @@ class OldBoyCard extends StatelessWidget {
               Text(
                 'Not yet joined',
                 style: TextStyle(
-                  fontSize: 11.5,
+                  fontSize: AppFontSize.caption,
                   fontWeight: FontWeight.w600,
                   color: AppColors.subtext(context),
                 ),
@@ -254,7 +255,7 @@ class OldBoyCard extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           decoration: BoxDecoration(
             color: AppColors.success.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(AppRadius.sm),
             border: Border.all(color: AppColors.success.withValues(alpha: 0.3)),
           ),
           child: Row(
@@ -265,7 +266,7 @@ class OldBoyCard extends StatelessWidget {
               Text(
                 'Connected',
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: AppFontSize.caption,
                   fontWeight: FontWeight.w600,
                   color: AppColors.success,
                 ),
@@ -290,7 +291,7 @@ class OldBoyCard extends StatelessWidget {
                   ),
                   visualDensity: VisualDensity.compact,
                   textStyle: const TextStyle(
-                    fontSize: 12,
+                    fontSize: AppFontSize.caption,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -307,7 +308,7 @@ class OldBoyCard extends StatelessWidget {
                   ),
                   visualDensity: VisualDensity.compact,
                   textStyle: const TextStyle(
-                    fontSize: 12,
+                    fontSize: AppFontSize.caption,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -329,7 +330,7 @@ class OldBoyCard extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           decoration: BoxDecoration(
             color: AppColors.warning.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(AppRadius.sm),
             border: Border.all(color: AppColors.warning.withValues(alpha: 0.3)),
           ),
           child: Row(
@@ -344,7 +345,7 @@ class OldBoyCard extends StatelessWidget {
               Text(
                 'Request Sent',
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: AppFontSize.caption,
                   fontWeight: FontWeight.w600,
                   color: AppColors.warning,
                 ),
@@ -361,7 +362,7 @@ class OldBoyCard extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             visualDensity: VisualDensity.compact,
             textStyle: const TextStyle(
-              fontSize: 12,
+              fontSize: AppFontSize.caption,
               fontWeight: FontWeight.bold,
             ),
           ),

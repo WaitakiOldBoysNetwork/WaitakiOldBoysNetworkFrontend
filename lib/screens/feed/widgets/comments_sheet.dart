@@ -6,6 +6,7 @@ import '../../../core/utils/date_formatter.dart';
 import '../../../core/utils/snackbar_helper.dart';
 import '../../../models/post_comment.dart';
 import '../../../services/feed_service.dart';
+import '../../../core/constants/app_tokens.dart';
 
 class CommentsSheet extends StatefulWidget {
   final String postId;
@@ -107,7 +108,7 @@ class _CommentsSheetState extends State<CommentsSheet> {
       ),
       decoration: BoxDecoration(
         color: AppColors.card(context),
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
       ),
       child: Column(
         children: [
@@ -119,7 +120,7 @@ class _CommentsSheetState extends State<CommentsSheet> {
               height: 4,
               decoration: BoxDecoration(
                 color: AppColors.lineDarker(context),
-                borderRadius: BorderRadius.circular(2),
+                borderRadius: BorderRadius.circular(AppRadius.xs),
               ),
             ),
           ),
@@ -133,7 +134,7 @@ class _CommentsSheetState extends State<CommentsSheet> {
                 Text(
                   'Comments (${_comments.length})',
                   style: TextStyle(
-                    fontSize: 17,
+                    fontSize: AppFontSize.headline,
                     fontWeight: FontWeight.w700,
                     color: AppColors.heading(context),
                   ),
@@ -161,7 +162,7 @@ class _CommentsSheetState extends State<CommentsSheet> {
                       'No comments yet. Start the conversation!',
                       style: TextStyle(
                         color: AppColors.muted(context),
-                        fontSize: 14,
+                        fontSize: AppFontSize.callout,
                       ),
                     ),
                   )
@@ -193,7 +194,7 @@ class _CommentsSheetState extends State<CommentsSheet> {
                                 ? Text(
                                     author?.initials ?? 'OB',
                                     style: TextStyle(
-                                      fontSize: 12,
+                                      fontSize: AppFontSize.caption,
                                       fontWeight: FontWeight.w700,
                                       color: AppColors.brand(context),
                                     ),
@@ -206,7 +207,7 @@ class _CommentsSheetState extends State<CommentsSheet> {
                               padding: const EdgeInsets.all(12),
                               decoration: BoxDecoration(
                                 color: AppColors.cardMuted(context),
-                                borderRadius: BorderRadius.circular(12),
+                                borderRadius: BorderRadius.circular(AppRadius.md),
                                 border: Border.all(color: AppColors.line(context)),
                               ),
                               child: Column(
@@ -221,7 +222,7 @@ class _CommentsSheetState extends State<CommentsSheet> {
                                           author?.fullName ?? 'Old Boy',
                                           style: TextStyle(
                                             fontWeight: FontWeight.w700,
-                                            fontSize: 13.5,
+                                            fontSize: AppFontSize.callout,
                                             color: AppColors.heading(context),
                                           ),
                                           maxLines: 1,
@@ -234,7 +235,7 @@ class _CommentsSheetState extends State<CommentsSheet> {
                                           comment.createdAt,
                                         ),
                                         style: TextStyle(
-                                          fontSize: 11,
+                                          fontSize: AppFontSize.caption2,
                                           color: AppColors.muted(context),
                                         ),
                                       ),
@@ -246,7 +247,7 @@ class _CommentsSheetState extends State<CommentsSheet> {
                                         author?.gradYear,
                                       ),
                                       style: TextStyle(
-                                        fontSize: 11,
+                                        fontSize: AppFontSize.caption2,
                                         color: AppColors.danger(context),
                                         fontWeight: FontWeight.w500,
                                       ),
@@ -256,7 +257,7 @@ class _CommentsSheetState extends State<CommentsSheet> {
                                   Text(
                                     comment.content,
                                     style: TextStyle(
-                                      fontSize: 13.5,
+                                      fontSize: AppFontSize.callout,
                                       color: AppColors.body(context),
                                       height: 1.35,
                                     ),
@@ -297,7 +298,7 @@ class _CommentsSheetState extends State<CommentsSheet> {
                         child: Text(
                           _commentError!,
                           style: TextStyle(
-                            fontSize: 12,
+                            fontSize: AppFontSize.caption,
                             color: AppColors.danger(context),
                             fontWeight: FontWeight.w500,
                           ),
@@ -321,7 +322,7 @@ class _CommentsSheetState extends State<CommentsSheet> {
                               vertical: 10,
                             ),
                             border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(20),
+                              borderRadius: BorderRadius.circular(AppRadius.xl),
                               borderSide: BorderSide(
                                 color: AppColors.line(context),
                               ),

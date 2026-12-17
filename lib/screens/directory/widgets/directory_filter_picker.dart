@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_tokens.dart';
 
 /// Result returned by [DirectoryNumericFilterDialog] so dismissing the dialog
 /// preserves any existing active selection while explicit clearing resets it.
@@ -155,7 +156,7 @@ class _DirectoryNumericFilterDialogState
         horizontal: screenWidth < 480 ? 14 : 24,
         vertical: 24,
       ),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 420),
         child: Padding(
@@ -170,7 +171,7 @@ class _DirectoryNumericFilterDialogState
                     child: Text(
                       widget.title,
                       style: TextStyle(
-                        fontSize: 16.5,
+                        fontSize: AppFontSize.headline,
                         fontWeight: FontWeight.w700,
                         color: AppColors.heading(context),
                       ),
@@ -233,7 +234,7 @@ class _DirectoryNumericFilterDialogState
                           'No matching options.',
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            fontSize: 13.5,
+                            fontSize: AppFontSize.callout,
                             color: AppColors.subtext(context),
                           ),
                         ),
@@ -254,7 +255,7 @@ class _DirectoryNumericFilterDialogState
                               selectedTileColor: AppColors.brand(context)
                                   .withValues(alpha: 0.1),
                               shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(8),
+                                borderRadius: BorderRadius.circular(AppRadius.sm),
                               ),
                               title: Text(
                                 widget.itemLabelBuilder(value),

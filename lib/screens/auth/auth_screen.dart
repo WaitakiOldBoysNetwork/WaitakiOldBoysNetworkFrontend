@@ -10,6 +10,7 @@ import '../home_navigation_screen.dart';
 import '../legal/legal_screens.dart';
 import '../onboarding/onboarding_wizard_screen.dart';
 import 'auth_gate.dart';
+import '../../core/constants/app_tokens.dart';
 
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key});
@@ -335,7 +336,7 @@ class _AuthScreenState extends State<AuthScreen> {
                   constraints: const BoxConstraints(maxWidth: 460),
                   child: Card(
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(18),
+                      borderRadius: BorderRadius.circular(AppRadius.lg),
                       side: BorderSide(color: AppColors.line(context)),
                     ),
                     child: Padding(
@@ -359,7 +360,7 @@ class _AuthScreenState extends State<AuthScreen> {
                             'Waitaki Old Boys',
                             textAlign: TextAlign.center,
                             style: TextStyle(
-                              fontSize: 24,
+                              fontSize: AppFontSize.title2,
                               fontWeight: FontWeight.w800,
                               color: AppColors.heading(context),
                               letterSpacing: -0.5,
@@ -370,7 +371,7 @@ class _AuthScreenState extends State<AuthScreen> {
                             'Old Boys Network • Quanti Est Sapere',
                             textAlign: TextAlign.center,
                             style: TextStyle(
-                              fontSize: 13,
+                              fontSize: AppFontSize.footnote,
                               fontWeight: FontWeight.w500,
                               color: AppColors.danger(context),
                               letterSpacing: 0.3,
@@ -384,7 +385,7 @@ class _AuthScreenState extends State<AuthScreen> {
                               'Sign in or create a new account using your phone number or email address.',
                               textAlign: TextAlign.center,
                               style: TextStyle(
-                                fontSize: 13.5,
+                                fontSize: AppFontSize.callout,
                                 color: AppColors.subtext(context),
                                 height: 1.35,
                               ),
@@ -424,7 +425,7 @@ class _AuthScreenState extends State<AuthScreen> {
                               ),
                               decoration: BoxDecoration(
                                 color: AppColors.cardMuted(context),
-                                borderRadius: BorderRadius.circular(10),
+                                borderRadius: BorderRadius.circular(AppRadius.md),
                                 border:
                                     Border.all(color: AppColors.line(context)),
                               ),
@@ -432,7 +433,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                 children: [
                                   const Icon(
                                     Icons.check_circle,
-                                    color: Color(0xFF16A34A),
+                                    color: AppColors.success,
                                     size: 18,
                                   ),
                                   const SizedBox(width: 10),
@@ -450,7 +451,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                             maxLines: 1,
                                             style: TextStyle(
                                               fontWeight: FontWeight.w600,
-                                              fontSize: 14,
+                                              fontSize: AppFontSize.callout,
                                               color: AppColors.heading(context),
                                             ),
                                           ),
@@ -468,7 +469,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                     },
                                     child: const Text(
                                       'Change',
-                                      style: TextStyle(fontSize: 12),
+                                      style: TextStyle(fontSize: AppFontSize.caption),
                                     ),
                                   ),
                                 ],
@@ -521,7 +522,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                 child: const Text(
                                   'Forgot Password?',
                                   style: TextStyle(
-                                    fontSize: 12.5,
+                                    fontSize: AppFontSize.footnote,
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
@@ -548,7 +549,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                 : Text(
                                     !_showPasswordField ? 'Continue' : 'Log In',
                                     style: const TextStyle(
-                                      fontSize: 15,
+                                      fontSize: AppFontSize.body,
                                       fontWeight: FontWeight.bold,
                                     ),
                                   ),
@@ -576,7 +577,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                 : 'Exclusively for Old Boys and staff of Waitaki Boys\' High School.',
                             textAlign: TextAlign.center,
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: AppFontSize.caption,
                               color: AppColors.muted(context),
                               height: 1.35,
                             ),
@@ -637,7 +638,7 @@ class EmailConfirmationDialog extends StatelessWidget {
           child: Text(
             text,
             style: TextStyle(
-              fontSize: 13,
+              fontSize: AppFontSize.footnote,
               color: AppColors.subtext(context),
               height: 1.35,
             ),
@@ -652,7 +653,7 @@ class EmailConfirmationDialog extends StatelessWidget {
     return Dialog(
       insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
       ),
       elevation: 16,
       backgroundColor: AppColors.card(context),
@@ -697,7 +698,7 @@ class EmailConfirmationDialog extends StatelessWidget {
               Text(
                 'Check Your Inbox',
                 style: TextStyle(
-                  fontSize: 24,
+                  fontSize: AppFontSize.title2,
                   fontWeight: FontWeight.bold,
                   color: AppColors.heading(context),
                   letterSpacing: -0.4,
@@ -711,7 +712,7 @@ class EmailConfirmationDialog extends StatelessWidget {
                 'A verification email has been dispatched to activate your Waitaki Old Boys Network account.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: 14.5,
+                  fontSize: AppFontSize.body,
                   color: AppColors.subtext(context),
                   height: 1.45,
                 ),
@@ -725,7 +726,7 @@ class EmailConfirmationDialog extends StatelessWidget {
                     const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 decoration: BoxDecoration(
                   color: AppColors.brand(context).withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                   border: Border.all(
                     color: AppColors.brand(context).withValues(alpha: 0.22),
                   ),
@@ -746,7 +747,7 @@ class EmailConfirmationDialog extends StatelessWidget {
                           email,
                           maxLines: 1,
                           style: TextStyle(
-                            fontSize: 14,
+                            fontSize: AppFontSize.callout,
                             fontWeight: FontWeight.w700,
                             color: AppColors.brandLink(context),
                           ),
@@ -764,7 +765,7 @@ class EmailConfirmationDialog extends StatelessWidget {
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
                   color: AppColors.cardMuted(context),
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                   border: Border.all(color: AppColors.line(context)),
                 ),
                 child: Column(
@@ -801,7 +802,7 @@ class EmailConfirmationDialog extends StatelessWidget {
                           child: Text(
                             'Don’t see it? Please check your Spam or Junk folder.',
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: AppFontSize.caption,
                               color: AppColors.subtext(context),
                               fontStyle: FontStyle.italic,
                             ),
@@ -825,13 +826,13 @@ class EmailConfirmationDialog extends StatelessWidget {
                     foregroundColor: Colors.white,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
                     ),
                   ),
                   child: const Text(
                     'Got It, I’ll Check My Email',
                     style: TextStyle(
-                      fontSize: 15,
+                      fontSize: AppFontSize.body,
                       fontWeight: FontWeight.bold,
                       letterSpacing: 0.2,
                     ),
@@ -896,7 +897,7 @@ class _MagicLinkConfirmationDialogState
     return Dialog(
       insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
       ),
       elevation: 16,
       backgroundColor: AppColors.card(context),
@@ -937,7 +938,7 @@ class _MagicLinkConfirmationDialogState
               Text(
                 'Magic Link Sent',
                 style: TextStyle(
-                  fontSize: 24,
+                  fontSize: AppFontSize.title2,
                   fontWeight: FontWeight.bold,
                   color: AppColors.heading(context),
                   letterSpacing: -0.4,
@@ -949,7 +950,7 @@ class _MagicLinkConfirmationDialogState
                 'We emailed you a password-free sign-in link. Click it in your email to immediately access your account.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: 14.5,
+                  fontSize: AppFontSize.body,
                   color: AppColors.subtext(context),
                   height: 1.45,
                 ),
@@ -961,7 +962,7 @@ class _MagicLinkConfirmationDialogState
                     const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 decoration: BoxDecoration(
                   color: AppColors.brand(context).withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                   border: Border.all(
                     color: AppColors.brand(context).withValues(alpha: 0.22),
                   ),
@@ -982,7 +983,7 @@ class _MagicLinkConfirmationDialogState
                           widget.email,
                           maxLines: 1,
                           style: TextStyle(
-                            fontSize: 14,
+                            fontSize: AppFontSize.callout,
                             fontWeight: FontWeight.w700,
                             color: AppColors.brandLink(context),
                           ),
@@ -998,7 +999,7 @@ class _MagicLinkConfirmationDialogState
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   color: AppColors.cardMuted(context),
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                   border: Border.all(color: AppColors.line(context)),
                 ),
                 child: Row(
@@ -1015,7 +1016,7 @@ class _MagicLinkConfirmationDialogState
                             ? 'A new sign-in link has been sent to your inbox!'
                             : 'Don’t see it? Please check your Spam or Junk folder.',
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: AppFontSize.caption,
                           color: _resentSuccess
                               ? AppColors.success
                               : AppColors.subtext(context),
@@ -1056,13 +1057,13 @@ class _MagicLinkConfirmationDialogState
                     foregroundColor: Colors.white,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
                     ),
                   ),
                   child: const Text(
                     'Got It, I’ll Check My Email',
                     style: TextStyle(
-                      fontSize: 15,
+                      fontSize: AppFontSize.body,
                       fontWeight: FontWeight.bold,
                       letterSpacing: 0.2,
                     ),
