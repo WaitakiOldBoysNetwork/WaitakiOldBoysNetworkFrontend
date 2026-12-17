@@ -11,6 +11,7 @@ import '../../models/profile.dart';
 import '../../services/feed_service.dart';
 import '../../services/profile_service.dart';
 import 'widgets/post_composer_helpers.dart';
+import '../../core/constants/app_tokens.dart';
 
 class CreatePostScreen extends StatefulWidget {
   final PostComposerPreset preset;
@@ -245,7 +246,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             widget.preset == PostComposerPreset.standard
                 ? 'Create Post'
                 : PostComposerHelpers.titleForPreset(widget.preset),
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            style: const TextStyle(fontSize: AppFontSize.headline, fontWeight: FontWeight.bold),
           ),
           actions: [
             Padding(
@@ -330,7 +331,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                     _currentProfile?.fullName ?? 'Old Boy',
                                     style: TextStyle(
                                       fontWeight: FontWeight.bold,
-                                      fontSize: 15,
+                                      fontSize: AppFontSize.body,
                                       color: AppColors.heading(context),
                                     ),
                                     maxLines: 1,
@@ -348,7 +349,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                         child: Text(
                                           'Shared to Waitaki Old Boys Network',
                                           style: TextStyle(
-                                            fontSize: 12,
+                                            fontSize: AppFontSize.caption,
                                             color: AppColors.muted(context),
                                           ),
                                           maxLines: 1,
@@ -402,7 +403,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                           keyboardType: TextInputType.multiline,
                           textCapitalization: TextCapitalization.sentences,
                           style: TextStyle(
-                            fontSize: 16,
+                            fontSize: AppFontSize.headline,
                             height: 1.5,
                             color: AppColors.body(context),
                           ),
@@ -426,7 +427,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                           Stack(
                             children: [
                               ClipRRect(
-                                borderRadius: BorderRadius.circular(12),
+                                borderRadius: BorderRadius.circular(AppRadius.md),
                                 child: Image.memory(
                                   _selectedImageBytes!,
                                   width: double.infinity,
@@ -521,7 +522,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                 ? '1 Image attached'
                                 : 'Add photo',
                             style: TextStyle(
-                              fontSize: 12.5,
+                              fontSize: AppFontSize.footnote,
                               color: AppColors.subtext(context),
                             ),
                             maxLines: 1,

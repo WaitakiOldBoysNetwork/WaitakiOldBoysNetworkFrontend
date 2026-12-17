@@ -10,6 +10,7 @@ import '../../services/supabase_service.dart';
 import '../auth/auth_screen.dart';
 import '../home_navigation_screen.dart';
 import '../legal/legal_screens.dart';
+import '../../core/constants/app_tokens.dart';
 
 /// Simplified Consolidated Onboarding Screen
 /// Asks only for:
@@ -369,7 +370,7 @@ class _OnboardingWizardScreenState extends State<OnboardingWizardScreen> {
       children: [
         const Text(
           'First Name',
-          style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+          style: TextStyle(fontWeight: FontWeight.w600, fontSize: AppFontSize.footnote),
         ),
         const SizedBox(height: 6),
         TextFormField(
@@ -395,7 +396,7 @@ class _OnboardingWizardScreenState extends State<OnboardingWizardScreen> {
       children: [
         const Text(
           'Last Name',
-          style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+          style: TextStyle(fontWeight: FontWeight.w600, fontSize: AppFontSize.footnote),
         ),
         const SizedBox(height: 6),
         TextFormField(
@@ -443,7 +444,7 @@ class _OnboardingWizardScreenState extends State<OnboardingWizardScreen> {
                 elevation: 4,
                 shadowColor: Colors.black.withValues(alpha: 0.08),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(AppRadius.xl),
                   side: BorderSide(color: AppColors.line(context)),
                 ),
                 color: AppColors.card(context),
@@ -492,7 +493,7 @@ class _OnboardingWizardScreenState extends State<OnboardingWizardScreen> {
                             decoration: BoxDecoration(
                               color: AppColors.brand(context)
                                   .withValues(alpha: 0.08),
-                              borderRadius: BorderRadius.circular(10),
+                              borderRadius: BorderRadius.circular(AppRadius.md),
                               border: Border.all(
                                 color: AppColors.brand(context)
                                     .withValues(alpha: 0.22),
@@ -514,7 +515,7 @@ class _OnboardingWizardScreenState extends State<OnboardingWizardScreen> {
                                         ? 'No existing account matched "$prefilledIdentifier". Complete the details below to create your account, or tap Back to edit.'
                                         : 'Welcome back! Finish your profile details below for "$prefilledIdentifier".',
                                     style: TextStyle(
-                                      fontSize: 12.5,
+                                      fontSize: AppFontSize.footnote,
                                       color: AppColors.heading(context),
                                       height: 1.35,
                                     ),
@@ -546,7 +547,7 @@ class _OnboardingWizardScreenState extends State<OnboardingWizardScreen> {
                           'Age',
                           style: TextStyle(
                             fontWeight: FontWeight.w600,
-                            fontSize: 13,
+                            fontSize: AppFontSize.footnote,
                           ),
                         ),
                         const SizedBox(height: 6),
@@ -590,7 +591,7 @@ class _OnboardingWizardScreenState extends State<OnboardingWizardScreen> {
                           'Phone Number',
                           style: TextStyle(
                             fontWeight: FontWeight.w600,
-                            fontSize: 13,
+                            fontSize: AppFontSize.footnote,
                             color: AppColors.body(context),
                           ),
                         ),
@@ -629,7 +630,7 @@ class _OnboardingWizardScreenState extends State<OnboardingWizardScreen> {
                         Material(
                           color: AppColors.cardMuted(context),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(AppRadius.md),
                             side: BorderSide(color: AppColors.line(context)),
                           ),
                           clipBehavior: Clip.antiAlias,
@@ -641,7 +642,7 @@ class _OnboardingWizardScreenState extends State<OnboardingWizardScreen> {
                             title: Text(
                               'Share my contact info',
                               style: TextStyle(
-                                fontSize: 13.5,
+                                fontSize: AppFontSize.callout,
                                 fontWeight: FontWeight.w600,
                                 color: AppColors.heading(context),
                               ),
@@ -649,12 +650,11 @@ class _OnboardingWizardScreenState extends State<OnboardingWizardScreen> {
                             subtitle: Text(
                               'Allow other Old Boys to view your email and phone number',
                               style: TextStyle(
-                                fontSize: 12,
+                                fontSize: AppFontSize.caption,
                                 color: AppColors.subtext(context),
                               ),
                             ),
                             value: _sharePhoneOnProfile,
-                            activeTrackColor: AppColors.navyPrimary,
                             onChanged: (val) {
                               setState(() => _sharePhoneOnProfile = val);
                             },
@@ -668,7 +668,7 @@ class _OnboardingWizardScreenState extends State<OnboardingWizardScreen> {
                             'Email Address',
                             style: TextStyle(
                               fontWeight: FontWeight.w600,
-                              fontSize: 13,
+                              fontSize: AppFontSize.footnote,
                               color: AppColors.body(context),
                             ),
                           ),
@@ -704,7 +704,7 @@ class _OnboardingWizardScreenState extends State<OnboardingWizardScreen> {
                                 : 'Account Password',
                             style: TextStyle(
                               fontWeight: FontWeight.w600,
-                              fontSize: 13,
+                              fontSize: AppFontSize.footnote,
                               color: AppColors.body(context),
                             ),
                           ),
@@ -763,7 +763,7 @@ class _OnboardingWizardScreenState extends State<OnboardingWizardScreen> {
                             decoration: BoxDecoration(
                               color: AppColors.danger(context)
                                   .withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(10),
+                              borderRadius: BorderRadius.circular(AppRadius.md),
                               border: Border.all(
                                 color: AppColors.danger(context)
                                     .withValues(alpha: 0.4),
@@ -782,7 +782,7 @@ class _OnboardingWizardScreenState extends State<OnboardingWizardScreen> {
                                   child: Text(
                                     _errorMessage!,
                                     style: TextStyle(
-                                      fontSize: 12.5,
+                                      fontSize: AppFontSize.footnote,
                                       color: AppColors.danger(context),
                                       fontWeight: FontWeight.w600,
                                       height: 1.35,
@@ -817,7 +817,7 @@ class _OnboardingWizardScreenState extends State<OnboardingWizardScreen> {
                             foregroundColor: Colors.white,
                             padding: const EdgeInsets.symmetric(vertical: 14),
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
+                              borderRadius: BorderRadius.circular(AppRadius.md),
                             ),
                           ),
                           child: _isLoading
@@ -837,7 +837,7 @@ class _OnboardingWizardScreenState extends State<OnboardingWizardScreen> {
                                     Text(
                                       'Complete Setup',
                                       style: TextStyle(
-                                        fontSize: 15,
+                                        fontSize: AppFontSize.body,
                                         fontWeight: FontWeight.bold,
                                       ),
                                     ),
@@ -870,7 +870,7 @@ class _OnboardingWizardScreenState extends State<OnboardingWizardScreen> {
           height: badgeSize,
           decoration: BoxDecoration(
             color: AppColors.navyPrimary,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
             boxShadow: [
               BoxShadow(
                 color: AppColors.navyPrimary.withValues(alpha: 0.25),
@@ -891,7 +891,7 @@ class _OnboardingWizardScreenState extends State<OnboardingWizardScreen> {
         Text(
           'Waitaki Old Boys',
           style: TextStyle(
-            fontSize: isCompact ? 20 : 22,
+            fontSize: isCompact ? AppFontSize.title3 : AppFontSize.title2,
             fontWeight: FontWeight.bold,
             color: AppColors.heading(context),
             letterSpacing: -0.5,
@@ -902,7 +902,7 @@ class _OnboardingWizardScreenState extends State<OnboardingWizardScreen> {
           'Complete Your Profile Setup',
           textAlign: TextAlign.center,
           style: TextStyle(
-            fontSize: 14,
+            fontSize: AppFontSize.callout,
             color: AppColors.subtext(context),
             fontWeight: FontWeight.w600,
           ),
@@ -967,7 +967,7 @@ class _AgePickerDialogState extends State<_AgePickerDialog> {
 
     return Dialog(
       insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 340, maxHeight: 420),
         child: Padding(
@@ -983,7 +983,7 @@ class _AgePickerDialogState extends State<_AgePickerDialog> {
                     child: Text(
                       'Select Your Age',
                       style: TextStyle(
-                        fontSize: 17,
+                        fontSize: AppFontSize.headline,
                         fontWeight: FontWeight.bold,
                         color: AppColors.heading(context),
                       ),

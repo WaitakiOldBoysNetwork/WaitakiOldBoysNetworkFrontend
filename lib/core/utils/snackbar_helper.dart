@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
+import '../constants/app_tokens.dart';
 
 class SnackbarHelper {
   static void showSuccess(BuildContext context, String message) {
@@ -59,7 +60,7 @@ class SnackbarHelper {
         ),
         backgroundColor: backgroundColor,
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
         width: isWide ? 420 : null,
         margin: isWide ? null : const EdgeInsets.all(16),
         showCloseIcon: true,

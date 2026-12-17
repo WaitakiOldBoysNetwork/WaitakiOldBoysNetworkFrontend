@@ -18,6 +18,7 @@ import '../legal/legal_screens.dart';
 import '../profile/profile_screen.dart';
 import 'widgets/create_post_dialog.dart';
 import 'widgets/post_card.dart';
+import '../../core/constants/app_tokens.dart';
 
 /// Counts only accepted network connections for profile summary stats.
 int countAcceptedConnections(Map<String, Connection> connections) {
@@ -394,7 +395,7 @@ class _FeedScreenState extends State<FeedScreen> {
                                                 Text(
                                                   'Recent Updates',
                                                   style: TextStyle(
-                                                    fontSize: 13.5,
+                                                    fontSize: AppFontSize.callout,
                                                     fontWeight: FontWeight.w700,
                                                     color: AppColors.heading(
                                                       context,
@@ -590,7 +591,7 @@ class _FeedScreenState extends State<FeedScreen> {
                             ? Text(
                                 profile?.initials ?? 'OB',
                                 style: TextStyle(
-                                  fontSize: 18,
+                                  fontSize: AppFontSize.headline,
                                   fontWeight: FontWeight.bold,
                                   color: AppColors.brand(context),
                                 ),
@@ -604,7 +605,7 @@ class _FeedScreenState extends State<FeedScreen> {
                     profile?.fullName ?? 'Waitakian Old Boy',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontSize: 16,
+                      fontSize: AppFontSize.headline,
                       fontWeight: FontWeight.bold,
                       color: AppColors.heading(context),
                     ),
@@ -618,12 +619,12 @@ class _FeedScreenState extends State<FeedScreen> {
                       ),
                       decoration: BoxDecoration(
                         color: AppColors.goldAccent.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(AppRadius.md),
                       ),
                       child: Text(
                         'Class of ${profile!.gradYear}',
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: AppFontSize.caption2,
                           fontWeight: FontWeight.bold,
                           color: AppColors.isDark(context)
                               ? AppColors.goldAccent
@@ -639,7 +640,7 @@ class _FeedScreenState extends State<FeedScreen> {
                       profile.headline!,
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: AppFontSize.caption,
                         color: AppColors.subtext(context),
                       ),
                       maxLines: 2,
@@ -652,7 +653,7 @@ class _FeedScreenState extends State<FeedScreen> {
                   // Quick stats
                   InkWell(
                     onTap: widget.onNavigateToNetwork,
-                    borderRadius: BorderRadius.circular(6),
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
                       child: Row(
@@ -661,7 +662,7 @@ class _FeedScreenState extends State<FeedScreen> {
                           Text(
                             'My Network',
                             style: TextStyle(
-                              fontSize: 12.5,
+                              fontSize: AppFontSize.footnote,
                               color: AppColors.subtext(context),
                               fontWeight: FontWeight.w500,
                             ),
@@ -669,7 +670,7 @@ class _FeedScreenState extends State<FeedScreen> {
                           Text(
                             '${countAcceptedConnections(_myConnections)}',
                             style: TextStyle(
-                              fontSize: 12.5,
+                              fontSize: AppFontSize.footnote,
                               fontWeight: FontWeight.bold,
                               color: AppColors.brand(context),
                             ),
@@ -719,7 +720,7 @@ class _FeedScreenState extends State<FeedScreen> {
                   child: Text(
                     'Waitaki Heritage',
                     style: TextStyle(
-                      fontSize: 14,
+                      fontSize: AppFontSize.callout,
                       fontWeight: FontWeight.bold,
                       color: AppColors.heading(context),
                     ),
@@ -733,7 +734,7 @@ class _FeedScreenState extends State<FeedScreen> {
             Text(
               'Quanti Est Sapere • Est. 1883\nOamaru, North Otago',
               style: TextStyle(
-                fontSize: 11.5,
+                fontSize: AppFontSize.caption,
                 color: AppColors.subtext(context),
                 height: 1.4,
               ),
@@ -766,7 +767,7 @@ class _FeedScreenState extends State<FeedScreen> {
   }) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: BorderRadius.circular(AppRadius.sm),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 4),
         child: Row(
@@ -777,7 +778,7 @@ class _FeedScreenState extends State<FeedScreen> {
               child: Text(
                 label,
                 style: TextStyle(
-                  fontSize: 12.5,
+                  fontSize: AppFontSize.footnote,
                   fontWeight: FontWeight.w500,
                   color: AppColors.body(context),
                 ),
@@ -798,7 +799,7 @@ class _FeedScreenState extends State<FeedScreen> {
   Widget _buildComposerQuickActions({bool compact = false}) {
     final textStyle = TextStyle(
       fontWeight: FontWeight.w600,
-      fontSize: compact ? 12.5 : 13.5,
+      fontSize: compact ? AppFontSize.footnote : AppFontSize.callout,
     );
     final padding = compact
         ? const EdgeInsets.symmetric(horizontal: 10, vertical: 6)
@@ -880,7 +881,7 @@ class _FeedScreenState extends State<FeedScreen> {
                         ? Text(
                             profile?.initials ?? 'OB',
                             style: TextStyle(
-                              fontSize: 11,
+                              fontSize: AppFontSize.caption2,
                               fontWeight: FontWeight.bold,
                               color: AppColors.brand(context),
                             ),
@@ -892,7 +893,7 @@ class _FeedScreenState extends State<FeedScreen> {
                 Expanded(
                   child: InkWell(
                     onTap: () => _openCreatePost(PostComposerPreset.standard),
-                    borderRadius: BorderRadius.circular(22),
+                    borderRadius: BorderRadius.circular(AppRadius.xl),
                     child: Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 14,
@@ -900,13 +901,13 @@ class _FeedScreenState extends State<FeedScreen> {
                       ),
                       decoration: BoxDecoration(
                         color: AppColors.cardMuted(context),
-                        borderRadius: BorderRadius.circular(22),
+                        borderRadius: BorderRadius.circular(AppRadius.xl),
                         border: Border.all(color: AppColors.line(context)),
                       ),
                       child: Text(
                         'Share an update with Old Boys...',
                         style: TextStyle(
-                          fontSize: 13,
+                          fontSize: AppFontSize.footnote,
                           color: AppColors.muted(context),
                         ),
                         maxLines: 1,
@@ -964,7 +965,7 @@ class _FeedScreenState extends State<FeedScreen> {
                       ? Text(
                           profile?.initials ?? 'OB',
                           style: TextStyle(
-                            fontSize: 12,
+                            fontSize: AppFontSize.caption,
                             fontWeight: FontWeight.bold,
                             color: AppColors.brand(context),
                           ),
@@ -975,7 +976,7 @@ class _FeedScreenState extends State<FeedScreen> {
                 Expanded(
                   child: InkWell(
                     onTap: () => _openCreatePost(PostComposerPreset.standard),
-                    borderRadius: BorderRadius.circular(24),
+                    borderRadius: BorderRadius.circular(AppRadius.xl),
                     child: Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 18,
@@ -983,13 +984,13 @@ class _FeedScreenState extends State<FeedScreen> {
                       ),
                       decoration: BoxDecoration(
                         color: AppColors.cardMuted(context),
-                        borderRadius: BorderRadius.circular(24),
+                        borderRadius: BorderRadius.circular(AppRadius.xl),
                         border: Border.all(color: AppColors.line(context)),
                       ),
                       child: Text(
                         'Share an update, news, or milestone with fellow Old Boys...',
                         style: TextStyle(
-                          fontSize: 13.5,
+                          fontSize: AppFontSize.callout,
                           color: AppColors.muted(context),
                         ),
                       ),
@@ -1026,7 +1027,7 @@ class _FeedScreenState extends State<FeedScreen> {
                   child: Text(
                     'Old Boys to Connect With',
                     style: TextStyle(
-                      fontSize: 14,
+                      fontSize: AppFontSize.callout,
                       fontWeight: FontWeight.bold,
                       color: AppColors.heading(context),
                     ),
@@ -1039,7 +1040,7 @@ class _FeedScreenState extends State<FeedScreen> {
                   child: Text(
                     'View all',
                     style: TextStyle(
-                      fontSize: 12,
+                      fontSize: AppFontSize.caption,
                       fontWeight: FontWeight.w600,
                       color: AppColors.brand(context),
                     ),
@@ -1053,7 +1054,7 @@ class _FeedScreenState extends State<FeedScreen> {
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 child: Text(
                   'All caught up with suggestions!',
-                  style: TextStyle(fontSize: 12, color: AppColors.muted(context)),
+                  style: TextStyle(fontSize: AppFontSize.caption, color: AppColors.muted(context)),
                 ),
               )
             else
@@ -1103,7 +1104,7 @@ class _FeedScreenState extends State<FeedScreen> {
                     ? Text(
                         profile.initials,
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: AppFontSize.caption2,
                           fontWeight: FontWeight.bold,
                           color: AppColors.brand(context),
                         ),
@@ -1132,7 +1133,7 @@ class _FeedScreenState extends State<FeedScreen> {
                   child: Text(
                     profile.fullName,
                     style: TextStyle(
-                      fontSize: 13,
+                      fontSize: AppFontSize.footnote,
                       fontWeight: FontWeight.w700,
                       color: AppColors.heading(context),
                     ),
@@ -1144,7 +1145,7 @@ class _FeedScreenState extends State<FeedScreen> {
                   Text(
                     'Class of ${profile.gradYear}',
                     style: TextStyle(
-                      fontSize: 11,
+                      fontSize: AppFontSize.caption2,
                       color: AppColors.isDark(context)
                           ? AppColors.goldAccent
                           : AppColors.goldDark,
@@ -1155,7 +1156,7 @@ class _FeedScreenState extends State<FeedScreen> {
                   Text(
                     profile.headline!,
                     style: TextStyle(
-                      fontSize: 11,
+                      fontSize: AppFontSize.caption2,
                       color: AppColors.subtext(context),
                     ),
                     maxLines: 1,
@@ -1179,7 +1180,7 @@ class _FeedScreenState extends State<FeedScreen> {
                         : const Icon(Icons.person_add_alt_1, size: 13),
                     label: const Text(
                       'Connect',
-                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
+                      style: TextStyle(fontSize: AppFontSize.caption, fontWeight: FontWeight.bold),
                     ),
                   ),
                 ),
@@ -1204,20 +1205,20 @@ class _FeedScreenState extends State<FeedScreen> {
               Text(
                 'Old Boys to Connect With',
                 style: TextStyle(
-                  fontSize: 14,
+                  fontSize: AppFontSize.callout,
                   fontWeight: FontWeight.bold,
                   color: AppColors.heading(context),
                 ),
               ),
               InkWell(
                 onTap: widget.onNavigateToDirectory,
-                borderRadius: BorderRadius.circular(4),
+                borderRadius: BorderRadius.circular(AppRadius.xs),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                   child: Text(
                     'View all',
                     style: TextStyle(
-                      fontSize: 12.5,
+                      fontSize: AppFontSize.footnote,
                       fontWeight: FontWeight.w600,
                       color: AppColors.brand(context),
                     ),
@@ -1244,7 +1245,7 @@ class _FeedScreenState extends State<FeedScreen> {
                 child: Card(
                   margin: EdgeInsets.zero,
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
                     onTap: () {
                       Navigator.push(
                         context,
@@ -1273,7 +1274,7 @@ class _FeedScreenState extends State<FeedScreen> {
                                 ? Text(
                                     profile.initials,
                                     style: TextStyle(
-                                      fontSize: 12,
+                                      fontSize: AppFontSize.caption,
                                       fontWeight: FontWeight.bold,
                                       color: AppColors.brand(context),
                                     ),
@@ -1284,7 +1285,7 @@ class _FeedScreenState extends State<FeedScreen> {
                           Text(
                             profile.fullName,
                             style: TextStyle(
-                              fontSize: 13,
+                              fontSize: AppFontSize.footnote,
                               fontWeight: FontWeight.w700,
                               color: AppColors.heading(context),
                             ),
@@ -1296,7 +1297,7 @@ class _FeedScreenState extends State<FeedScreen> {
                             Text(
                               'Class of ${profile.gradYear}',
                               style: TextStyle(
-                                fontSize: 11,
+                                fontSize: AppFontSize.caption2,
                                 color: AppColors.isDark(context)
                                     ? AppColors.goldAccent
                                     : AppColors.goldDark,
@@ -1309,7 +1310,7 @@ class _FeedScreenState extends State<FeedScreen> {
                             Text(
                               profile.headline!,
                               style: TextStyle(
-                                fontSize: 11,
+                                fontSize: AppFontSize.caption2,
                                 color: AppColors.subtext(context),
                               ),
                               maxLines: 1,
@@ -1340,7 +1341,7 @@ class _FeedScreenState extends State<FeedScreen> {
                                   : const Text(
                                       'Connect',
                                       style: TextStyle(
-                                        fontSize: 11.5,
+                                        fontSize: AppFontSize.caption,
                                         fontWeight: FontWeight.bold,
                                       ),
                                     ),
@@ -1384,7 +1385,7 @@ class _FeedScreenState extends State<FeedScreen> {
                   child: Text(
                     'WBHS Noticeboard',
                     style: TextStyle(
-                      fontSize: 14,
+                      fontSize: AppFontSize.callout,
                       fontWeight: FontWeight.bold,
                       color: AppColors.heading(context),
                     ),
@@ -1394,7 +1395,7 @@ class _FeedScreenState extends State<FeedScreen> {
                 ),
                 InkWell(
                   onTap: () => _openUrl('https://hail.to/waitaki-boys-high-school'),
-                  borderRadius: BorderRadius.circular(4),
+                  borderRadius: BorderRadius.circular(AppRadius.xs),
                   child: Tooltip(
                     message: 'Open WBHS on Hail.to',
                     child: Padding(
@@ -1405,7 +1406,7 @@ class _FeedScreenState extends State<FeedScreen> {
                           Text(
                             'hail.to',
                             style: TextStyle(
-                              fontSize: 11,
+                              fontSize: AppFontSize.caption2,
                               fontWeight: FontWeight.bold,
                               color: AppColors.brand(context),
                             ),
@@ -1466,13 +1467,13 @@ class _FeedScreenState extends State<FeedScreen> {
             const SizedBox(height: 10),
             InkWell(
               onTap: () => _openUrl('https://hail.to/waitaki-boys-high-school'),
-              borderRadius: BorderRadius.circular(6),
+              borderRadius: BorderRadius.circular(AppRadius.sm),
               child: Container(
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
                 decoration: BoxDecoration(
                   color: AppColors.brand(context).withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
                   border: Border.all(
                     color: AppColors.brand(context).withValues(alpha: 0.18),
                   ),
@@ -1491,7 +1492,7 @@ class _FeedScreenState extends State<FeedScreen> {
                         'Browse all articles on Hail.to',
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 11.5,
+                          fontSize: AppFontSize.caption,
                           fontWeight: FontWeight.w600,
                           color: AppColors.brand(context),
                         ),
@@ -1532,7 +1533,7 @@ class _FeedScreenState extends State<FeedScreen> {
                   child: Text(
                     'Waitaki Heritage • Quanti Est Sapere',
                     style: TextStyle(
-                      fontSize: 13,
+                      fontSize: AppFontSize.footnote,
                       fontWeight: FontWeight.bold,
                       color: AppColors.heading(context),
                     ),
@@ -1558,7 +1559,7 @@ class _FeedScreenState extends State<FeedScreen> {
             Text(
               '© 2026 Waitaki Boys\' High School Old Boys\' Association.',
               style: TextStyle(
-                fontSize: 11,
+                fontSize: AppFontSize.caption2,
                 color: AppColors.muted(context),
               ),
             ),
@@ -1576,7 +1577,7 @@ class _FeedScreenState extends State<FeedScreen> {
   }) {
     return InkWell(
       onTap: url != null ? () => _openUrl(url) : null,
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: BorderRadius.circular(AppRadius.sm),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 2),
         child: Column(
@@ -1588,12 +1589,12 @@ class _FeedScreenState extends State<FeedScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   decoration: BoxDecoration(
                     color: AppColors.brand(context).withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(4),
+                    borderRadius: BorderRadius.circular(AppRadius.xs),
                   ),
                   child: Text(
                     badge,
                     style: TextStyle(
-                      fontSize: 10,
+                      fontSize: AppFontSize.caption2,
                       fontWeight: FontWeight.bold,
                       color: AppColors.brand(context),
                     ),
@@ -1613,7 +1614,7 @@ class _FeedScreenState extends State<FeedScreen> {
             Text(
               title,
               style: TextStyle(
-                fontSize: 13,
+                fontSize: AppFontSize.footnote,
                 fontWeight: FontWeight.bold,
                 color: AppColors.heading(context),
               ),
@@ -1622,7 +1623,7 @@ class _FeedScreenState extends State<FeedScreen> {
             Text(
               snippet,
               style: TextStyle(
-                fontSize: 11.5,
+                fontSize: AppFontSize.caption,
                 color: AppColors.subtext(context),
                 height: 1.35,
               ),
@@ -1643,7 +1644,7 @@ class _FeedScreenState extends State<FeedScreen> {
           Text(
             'Quanti Est Sapere — "How great it is to be wise"',
             style: TextStyle(
-              fontSize: 12,
+              fontSize: AppFontSize.caption,
               fontStyle: FontStyle.italic,
               color: AppColors.muted(context),
               fontWeight: FontWeight.w600,
@@ -1658,7 +1659,7 @@ class _FeedScreenState extends State<FeedScreen> {
           Text(
             '© 2026 Waitaki Boys\' High School Old Boys\' Association. All rights reserved.',
             style: TextStyle(
-              fontSize: 11,
+              fontSize: AppFontSize.caption2,
               color: AppColors.muted(context),
             ),
           ),
@@ -1683,7 +1684,7 @@ class _FeedScreenState extends State<FeedScreen> {
               Text(
                 'No Posts on the Network Yet',
                 style: TextStyle(
-                  fontSize: 18,
+                  fontSize: AppFontSize.headline,
                   fontWeight: FontWeight.bold,
                   color: AppColors.heading(context),
                 ),
@@ -1693,7 +1694,7 @@ class _FeedScreenState extends State<FeedScreen> {
                 'Be the first to share a post, school memory, student update, or reunion news with fellow Waitakians!',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: 14,
+                  fontSize: AppFontSize.callout,
                   color: AppColors.subtext(context),
                 ),
               ),
@@ -1722,7 +1723,7 @@ class _FeedScreenState extends State<FeedScreen> {
             const SizedBox(height: 16),
             const Text(
               'Error Loading Feed',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              style: TextStyle(fontSize: AppFontSize.headline, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
             Text(

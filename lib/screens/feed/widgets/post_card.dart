@@ -15,6 +15,7 @@ import '../../../services/profile_service.dart';
 import '../../../services/supabase_service.dart';
 import '../../profile/profile_screen.dart';
 import 'comments_sheet.dart';
+import '../../../core/constants/app_tokens.dart';
 
 class PostCard extends StatefulWidget {
   final Post post;
@@ -211,7 +212,7 @@ class _PostCardState extends State<PostCard> {
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
         ),
         title: Row(
           children: [
@@ -231,7 +232,7 @@ class _PostCardState extends State<PostCard> {
             Text(
               'Delete Post',
               style: TextStyle(
-                fontSize: 18,
+                fontSize: AppFontSize.headline,
                 fontWeight: FontWeight.bold,
                 color: AppColors.heading(ctx),
               ),
@@ -242,7 +243,7 @@ class _PostCardState extends State<PostCard> {
           'Are you sure you want to delete this post? This action cannot be undone.',
           style: TextStyle(
             color: AppColors.subtext(ctx),
-            fontSize: 14,
+            fontSize: AppFontSize.callout,
             height: 1.4,
           ),
         ),
@@ -253,7 +254,7 @@ class _PostCardState extends State<PostCard> {
             style: TextButton.styleFrom(
               foregroundColor: AppColors.subtext(ctx),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(AppRadius.sm),
               ),
             ),
             child: const Text('Cancel'),
@@ -266,7 +267,7 @@ class _PostCardState extends State<PostCard> {
               elevation: 0,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(AppRadius.sm),
               ),
             ),
             child: const Text(
@@ -348,7 +349,7 @@ class _PostCardState extends State<PostCard> {
                   excludeSemantics: true,
                   child: InkWell(
                     onTap: () => _navigateToAuthorProfile(author),
-                    borderRadius: BorderRadius.circular(24),
+                    borderRadius: BorderRadius.circular(AppRadius.xl),
                     child: CircleAvatar(
                       radius: 22,
                       backgroundColor:
@@ -361,7 +362,7 @@ class _PostCardState extends State<PostCard> {
                           ? Text(
                               author?.initials ?? 'OB',
                               style: TextStyle(
-                                fontSize: 14,
+                                fontSize: AppFontSize.callout,
                                 fontWeight: FontWeight.bold,
                                 color: AppColors.brand(context),
                               ),
@@ -387,7 +388,7 @@ class _PostCardState extends State<PostCard> {
                             Text(
                               author?.fullName ?? 'Waitakian Old Boy',
                               style: TextStyle(
-                                fontSize: 15,
+                                fontSize: AppFontSize.body,
                                 fontWeight: FontWeight.w700,
                                 color: AppColors.heading(context),
                               ),
@@ -403,7 +404,7 @@ class _PostCardState extends State<PostCard> {
                                 decoration: BoxDecoration(
                                   color: AppColors.goldAccent
                                       .withValues(alpha: 0.18),
-                                  borderRadius: BorderRadius.circular(6),
+                                  borderRadius: BorderRadius.circular(AppRadius.sm),
                                   border: Border.all(
                                     color: AppColors.goldAccent
                                         .withValues(alpha: 0.5),
@@ -413,7 +414,7 @@ class _PostCardState extends State<PostCard> {
                                 child: Text(
                                   DateFormatter.shortGradYear(author?.gradYear),
                                   style: TextStyle(
-                                    fontSize: 11,
+                                    fontSize: AppFontSize.caption2,
                                     fontWeight: FontWeight.w700,
                                     color: AppColors.isDark(context)
                                         ? AppColors.goldAccent
@@ -429,7 +430,7 @@ class _PostCardState extends State<PostCard> {
                           Text(
                             author.headline!,
                             style: TextStyle(
-                              fontSize: 12.5,
+                              fontSize: AppFontSize.footnote,
                               color: AppColors.subtext(context),
                             ),
                             maxLines: isMobile ? 2 : 1,
@@ -440,7 +441,7 @@ class _PostCardState extends State<PostCard> {
                         Text(
                           DateFormatter.timeAgo(widget.post.createdAt),
                           style: TextStyle(
-                            fontSize: 11.5,
+                            fontSize: AppFontSize.caption,
                             color: AppColors.muted(context),
                           ),
                         ),
@@ -474,7 +475,7 @@ class _PostCardState extends State<PostCard> {
                         size: 20,
                       ),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(AppRadius.md),
                         side: BorderSide(color: AppColors.line(context)),
                       ),
                       offset: const Offset(0, 36),
@@ -501,7 +502,7 @@ class _PostCardState extends State<PostCard> {
                                 Text(
                                   'Copy text',
                                   style: TextStyle(
-                                    fontSize: 13,
+                                    fontSize: AppFontSize.footnote,
                                     color: AppColors.body(context),
                                   ),
                                 ),
@@ -525,7 +526,7 @@ class _PostCardState extends State<PostCard> {
                                 Text(
                                   'Delete post',
                                   style: TextStyle(
-                                    fontSize: 13,
+                                    fontSize: AppFontSize.footnote,
                                     fontWeight: FontWeight.w600,
                                     color: AppColors.danger(context),
                                   ),
@@ -548,7 +549,7 @@ class _PostCardState extends State<PostCard> {
               child: SelectableText(
                 widget.post.content,
                 style: TextStyle(
-                  fontSize: 14.5,
+                  fontSize: AppFontSize.body,
                   height: 1.5,
                   color: AppColors.body(context),
                 ),
@@ -612,7 +613,7 @@ class _PostCardState extends State<PostCard> {
                         Text(
                           '$_likesCount ${_likesCount == 1 ? 'like' : 'likes'}',
                           style: TextStyle(
-                            fontSize: 12,
+                            fontSize: AppFontSize.caption,
                             color: AppColors.subtext(context),
                           ),
                         ),
@@ -626,7 +627,7 @@ class _PostCardState extends State<PostCard> {
                       child: Text(
                         '$_commentsCount ${_commentsCount == 1 ? 'comment' : 'comments'}',
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: AppFontSize.caption,
                           color: AppColors.subtext(context),
                         ),
                       ),
@@ -645,7 +646,7 @@ class _PostCardState extends State<PostCard> {
                 // Like Button
                 Expanded(
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
                     onTap: _handleToggleLike,
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 8),
@@ -663,7 +664,7 @@ class _PostCardState extends State<PostCard> {
                           Text(
                             'Like',
                             style: TextStyle(
-                              fontSize: 13,
+                              fontSize: AppFontSize.footnote,
                               fontWeight: FontWeight.w600,
                               color: _isLiked
                                   ? AppColors.likeActive
@@ -679,7 +680,7 @@ class _PostCardState extends State<PostCard> {
                 // Comment Toggle Button
                 Expanded(
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
                     onTap: _toggleComments,
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 8),
@@ -699,7 +700,7 @@ class _PostCardState extends State<PostCard> {
                           Text(
                             'Comment',
                             style: TextStyle(
-                              fontSize: 13,
+                              fontSize: AppFontSize.footnote,
                               fontWeight: FontWeight.w600,
                               color: _showInlineComments
                                   ? AppColors.brand(context)
@@ -741,7 +742,7 @@ class _PostCardState extends State<PostCard> {
                             ? Text(
                                 _currentProfile?.initials ?? 'OB',
                                 style: TextStyle(
-                                  fontSize: 11,
+                                  fontSize: AppFontSize.caption2,
                                   fontWeight: FontWeight.bold,
                                   color: AppColors.brand(context),
                                 ),
@@ -753,7 +754,7 @@ class _PostCardState extends State<PostCard> {
                         child: Container(
                           decoration: BoxDecoration(
                             color: AppColors.card(context),
-                            borderRadius: BorderRadius.circular(20),
+                            borderRadius: BorderRadius.circular(AppRadius.xl),
                             border: Border.all(color: AppColors.line(context)),
                           ),
                           child: Row(
@@ -764,7 +765,7 @@ class _PostCardState extends State<PostCard> {
                                   controller: _commentController,
                                   textInputAction: TextInputAction.send,
                                   onSubmitted: (_) => _handleSubmitComment(),
-                                  style: const TextStyle(fontSize: 13.5),
+                                  style: const TextStyle(fontSize: AppFontSize.callout),
                                   decoration: const InputDecoration(
                                     hintText: 'Add a thought or reply...',
                                     border: InputBorder.none,
@@ -813,7 +814,7 @@ class _PostCardState extends State<PostCard> {
                         child: Text(
                           _commentError!,
                           style: TextStyle(
-                            fontSize: 12,
+                            fontSize: AppFontSize.caption,
                             color: AppColors.danger(context),
                             fontWeight: FontWeight.w500,
                           ),
@@ -841,7 +842,7 @@ class _PostCardState extends State<PostCard> {
                       child: Text(
                         'No comments yet. Be the first to start the conversation!',
                         style: TextStyle(
-                          fontSize: 12.5,
+                          fontSize: AppFontSize.footnote,
                           color: AppColors.muted(context),
                           fontStyle: FontStyle.italic,
                         ),
@@ -879,7 +880,7 @@ class _PostCardState extends State<PostCard> {
                 ? Text(
                     cAuthor?.initials ?? 'OB',
                     style: TextStyle(
-                      fontSize: 10,
+                      fontSize: AppFontSize.caption2,
                       fontWeight: FontWeight.bold,
                       color: AppColors.brand(context),
                     ),
@@ -892,7 +893,7 @@ class _PostCardState extends State<PostCard> {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
                 color: AppColors.card(context),
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(AppRadius.md),
                 border: Border.all(color: AppColors.line(context)),
               ),
               child: Column(
@@ -904,7 +905,7 @@ class _PostCardState extends State<PostCard> {
                         cAuthor?.fullName ?? 'Old Boy',
                         style: TextStyle(
                           fontWeight: FontWeight.w700,
-                          fontSize: 12.5,
+                          fontSize: AppFontSize.footnote,
                           color: AppColors.heading(context),
                         ),
                       ),
@@ -913,7 +914,7 @@ class _PostCardState extends State<PostCard> {
                         Text(
                           DateFormatter.shortGradYear(cAuthor?.gradYear),
                           style: TextStyle(
-                            fontSize: 11,
+                            fontSize: AppFontSize.caption2,
                             fontWeight: FontWeight.w600,
                             color: AppColors.isDark(context)
                                 ? AppColors.goldAccent
@@ -925,7 +926,7 @@ class _PostCardState extends State<PostCard> {
                       Text(
                         DateFormatter.timeAgo(comment.createdAt),
                         style: TextStyle(
-                          fontSize: 10.5,
+                          fontSize: AppFontSize.caption2,
                           color: AppColors.muted(context),
                         ),
                       ),
@@ -935,7 +936,7 @@ class _PostCardState extends State<PostCard> {
                   SelectableText(
                     comment.content,
                     style: TextStyle(
-                      fontSize: 13,
+                      fontSize: AppFontSize.footnote,
                       height: 1.35,
                       color: AppColors.body(context),
                     ),

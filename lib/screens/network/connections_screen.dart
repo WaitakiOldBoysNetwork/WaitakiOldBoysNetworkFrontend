@@ -11,6 +11,7 @@ import '../../models/profile.dart';
 import '../../services/directory_service.dart';
 import '../../services/supabase_service.dart';
 import '../profile/profile_screen.dart';
+import '../../core/constants/app_tokens.dart';
 
 class ConnectionsScreen extends StatefulWidget {
   final List<Widget>? appBarActions;
@@ -332,7 +333,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen>
       appBar: AppBar(
         title: const Text(
           'My Network',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          style: TextStyle(fontSize: AppFontSize.headline, fontWeight: FontWeight.bold),
         ),
         actions: [
           IconButton(
@@ -419,7 +420,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen>
                               _errorMessage!,
                               textAlign: TextAlign.center,
                               style: TextStyle(
-                                fontSize: 14,
+                                fontSize: AppFontSize.callout,
                                 color: AppColors.subtext(context),
                               ),
                             ),
@@ -445,7 +446,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen>
                             decoration: BoxDecoration(
                               color: AppColors.danger(context)
                                   .withValues(alpha: 0.08),
-                              borderRadius: BorderRadius.circular(10),
+                              borderRadius: BorderRadius.circular(AppRadius.md),
                               border: Border.all(
                                 color: AppColors.danger(context)
                                     .withValues(alpha: 0.3),
@@ -463,7 +464,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen>
                                   child: Text(
                                     _errorMessage!,
                                     style: TextStyle(
-                                      fontSize: 12.5,
+                                      fontSize: AppFontSize.footnote,
                                       color: AppColors.heading(context),
                                     ),
                                   ),
@@ -498,13 +499,13 @@ class _ConnectionsScreenState extends State<ConnectionsScreen>
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
         color: color,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       child: Text(
         text,
         style: const TextStyle(
           color: Colors.white,
-          fontSize: 10.5,
+          fontSize: AppFontSize.caption2,
           fontWeight: FontWeight.bold,
         ),
       ),
@@ -523,7 +524,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen>
           ? Text(
               profile?.initials ?? 'OB',
               style: TextStyle(
-                fontSize: radius >= 24 ? 14 : 13,
+                fontSize: radius >= 24 ? AppFontSize.callout : AppFontSize.footnote,
                 fontWeight: FontWeight.bold,
                 color: AppColors.brand(context),
               ),
@@ -549,7 +550,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen>
               Text(
                 'No pending connection requests',
                 style: TextStyle(
-                  fontSize: 15,
+                  fontSize: AppFontSize.body,
                   color: AppColors.subtext(context),
                   fontWeight: FontWeight.w500,
                 ),
@@ -575,7 +576,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen>
 
           return Card(
             child: InkWell(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(AppRadius.lg),
               onTap: () => _openProfile(conn, requester),
               child: Padding(
                 padding: EdgeInsets.all(isMobile ? 14 : 16),
@@ -591,7 +592,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen>
                           Text(
                             requester?.fullName ?? 'Old Boy Member',
                             style: TextStyle(
-                              fontSize: 15.5,
+                              fontSize: AppFontSize.body,
                               fontWeight: FontWeight.w700,
                               color: AppColors.heading(context),
                             ),
@@ -603,7 +604,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen>
                             Text(
                               DateFormatter.formatGradYear(requester?.gradYear),
                               style: TextStyle(
-                                fontSize: 12,
+                                fontSize: AppFontSize.caption,
                                 color: AppColors.isDark(context)
                                     ? AppColors.goldAccent
                                     : AppColors.goldDark,
@@ -617,7 +618,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen>
                             Text(
                               requester.headline!,
                               style: TextStyle(
-                                fontSize: 12.5,
+                                fontSize: AppFontSize.footnote,
                                 color: AppColors.subtext(context),
                               ),
                               maxLines: 2,
@@ -704,7 +705,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen>
               Text(
                 'No sent connection requests',
                 style: TextStyle(
-                  fontSize: 15,
+                  fontSize: AppFontSize.body,
                   color: AppColors.subtext(context),
                   fontWeight: FontWeight.w500,
                 ),
@@ -714,7 +715,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen>
                 'Requests you send from the Feed or Directory appear here.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: 13,
+                  fontSize: AppFontSize.footnote,
                   color: AppColors.muted(context),
                 ),
               ),
@@ -739,7 +740,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen>
 
           return Card(
             child: InkWell(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(AppRadius.lg),
               onTap: () => _openProfile(conn, otherProfile),
               child: Padding(
                 padding: const EdgeInsets.all(14),
@@ -787,12 +788,12 @@ class _ConnectionsScreenState extends State<ConnectionsScreen>
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
           decoration: BoxDecoration(
             color: AppColors.warning.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(AppRadius.sm),
           ),
           child: const Text(
             'Pending',
             style: TextStyle(
-              fontSize: 12,
+              fontSize: AppFontSize.caption,
               fontWeight: FontWeight.w600,
               color: AppColors.warning,
             ),
@@ -840,7 +841,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen>
               Text(
                 'No active connections yet.',
                 style: TextStyle(
-                  fontSize: 15,
+                  fontSize: AppFontSize.body,
                   color: AppColors.subtext(context),
                   fontWeight: FontWeight.w500,
                 ),
@@ -849,7 +850,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen>
               Text(
                 'Explore the Directory to connect with Old Boys!',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 13, color: AppColors.muted(context)),
+                style: TextStyle(fontSize: AppFontSize.footnote, color: AppColors.muted(context)),
               ),
             ],
           ),
@@ -872,7 +873,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen>
 
           return Card(
             child: InkWell(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(AppRadius.lg),
               onTap: () => _openProfile(conn, otherProfile),
               child: Padding(
                 padding: const EdgeInsets.all(14),
@@ -930,7 +931,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen>
             Text(
               profile?.fullName ?? 'Waitaki Old Boy',
               style: TextStyle(
-                fontSize: 15,
+                fontSize: AppFontSize.body,
                 fontWeight: FontWeight.w700,
                 color: AppColors.heading(context),
               ),
@@ -942,12 +943,12 @@ class _ConnectionsScreenState extends State<ConnectionsScreen>
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
                   color: AppColors.brand(context).withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
                 ),
                 child: Text(
                   DateFormatter.shortGradYear(profile?.gradYear),
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: AppFontSize.caption2,
                     fontWeight: FontWeight.w700,
                     color: AppColors.brand(context),
                   ),
@@ -961,7 +962,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen>
           Text(
             profile.headline!,
             style: TextStyle(
-              fontSize: 12.5,
+              fontSize: AppFontSize.footnote,
               color: AppColors.subtext(context),
             ),
             maxLines: 2,
@@ -986,12 +987,12 @@ class _ConnectionsScreenState extends State<ConnectionsScreen>
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
           decoration: BoxDecoration(
             color: AppColors.success.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(AppRadius.sm),
           ),
           child: const Text(
             'Connected',
             style: TextStyle(
-              fontSize: 12,
+              fontSize: AppFontSize.caption,
               fontWeight: FontWeight.w600,
               color: AppColors.success,
             ),

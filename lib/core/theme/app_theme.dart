@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
+import '../constants/app_tokens.dart';
 
 class AppTheme {
   static const String fontFamily = 'Inter';
@@ -17,53 +18,48 @@ class AppTheme {
     required Color primaryColor,
     required Color secondaryColor,
   }) {
+    // Leading tightens as size grows; tracking comes from AppTracking.
+    TextStyle style(
+      double size,
+      double tracking,
+      double height,
+      FontWeight weight,
+      Color? color,
+    ) => TextStyle(
+      fontFamily: fontFamily,
+      fontFamilyFallback: fontFamilyFallback,
+      fontSize: size,
+      letterSpacing: tracking,
+      height: height,
+      fontWeight: weight,
+      color: color,
+    );
+
     return TextTheme(
-      headlineLarge: TextStyle(
-        fontFamily: fontFamily,
-        fontFamilyFallback: fontFamilyFallback,
-        fontWeight: FontWeight.w700,
-        color: headingColor,
-        letterSpacing: -0.2,
-      ),
-      headlineMedium: TextStyle(
-        fontFamily: fontFamily,
-        fontFamilyFallback: fontFamilyFallback,
-        fontWeight: FontWeight.w700,
-        color: headingColor,
-        letterSpacing: -0.1,
-      ),
-      titleLarge: TextStyle(
-        fontFamily: fontFamily,
-        fontFamilyFallback: fontFamilyFallback,
-        fontWeight: FontWeight.w700,
-        color: primaryColor,
-      ),
-      titleMedium: TextStyle(
-        fontFamily: fontFamily,
-        fontFamilyFallback: fontFamilyFallback,
-        fontWeight: FontWeight.w600,
-        color: primaryColor,
-      ),
-      bodyLarge: TextStyle(
-        fontFamily: fontFamily,
-        fontFamilyFallback: fontFamilyFallback,
-        color: primaryColor,
-        fontSize: 15,
-        height: 1.45,
-      ),
-      bodyMedium: TextStyle(
-        fontFamily: fontFamily,
-        fontFamilyFallback: fontFamilyFallback,
-        color: secondaryColor,
-        fontSize: 14,
-        height: 1.4,
-      ),
-      labelLarge: TextStyle(
-        fontFamily: fontFamily,
-        fontFamilyFallback: fontFamilyFallback,
-        fontWeight: FontWeight.w600,
-        letterSpacing: 0.0,
-      ),
+      headlineLarge: style(AppFontSize.title1, AppTracking.title1, 1.15,
+          FontWeight.w700, headingColor),
+      headlineMedium: style(AppFontSize.title2, AppTracking.title2, 1.2,
+          FontWeight.w700, headingColor),
+      headlineSmall: style(AppFontSize.title3, AppTracking.title3, 1.25,
+          FontWeight.w700, headingColor),
+      titleLarge: style(AppFontSize.title3, AppTracking.title3, 1.25,
+          FontWeight.w700, primaryColor),
+      titleMedium: style(AppFontSize.headline, AppTracking.headline, 1.3,
+          FontWeight.w600, primaryColor),
+      titleSmall: style(AppFontSize.body, AppTracking.body, 1.35,
+          FontWeight.w600, primaryColor),
+      bodyLarge: style(AppFontSize.body, AppTracking.body, 1.45,
+          FontWeight.w400, primaryColor),
+      bodyMedium: style(AppFontSize.callout, AppTracking.callout, 1.45,
+          FontWeight.w400, secondaryColor),
+      bodySmall: style(AppFontSize.caption, AppTracking.caption, 1.4,
+          FontWeight.w400, secondaryColor),
+      labelLarge: style(AppFontSize.callout, AppTracking.callout, 1.3,
+          FontWeight.w600, null),
+      labelMedium: style(AppFontSize.caption, AppTracking.caption, 1.3,
+          FontWeight.w600, null),
+      labelSmall: style(AppFontSize.caption2, AppTracking.caption2, 1.3,
+          FontWeight.w500, null),
     );
   }
 
@@ -102,7 +98,7 @@ class AppTheme {
         color: AppColors.surface,
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           side: const BorderSide(color: AppColors.border, width: 1),
         ),
         margin: const EdgeInsets.symmetric(vertical: 6, horizontal: 0),
@@ -110,7 +106,7 @@ class AppTheme {
       dialogTheme: DialogThemeData(
         backgroundColor: AppColors.surface,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           side: const BorderSide(color: AppColors.border),
         ),
       ),
@@ -120,7 +116,7 @@ class AppTheme {
       popupMenuTheme: PopupMenuThemeData(
         color: AppColors.surface,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           side: const BorderSide(color: AppColors.border),
         ),
       ),
@@ -131,24 +127,24 @@ class AppTheme {
           horizontal: 16,
           vertical: 14,
         ),
-        hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 14),
+        hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: AppFontSize.callout),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           borderSide: const BorderSide(color: AppColors.border),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           borderSide: const BorderSide(color: AppColors.border),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           borderSide: const BorderSide(
             color: AppColors.navyPrimary,
             width: 1.8,
           ),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           borderSide: const BorderSide(color: AppColors.error, width: 1.2),
         ),
       ),
@@ -159,12 +155,12 @@ class AppTheme {
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 13),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(AppRadius.md),
           ),
           textStyle: const TextStyle(
             fontFamily: fontFamily,
             fontWeight: FontWeight.w600,
-            fontSize: 14,
+            fontSize: AppFontSize.callout,
           ),
         ),
       ),
@@ -174,12 +170,12 @@ class AppTheme {
           side: const BorderSide(color: AppColors.navyPrimary, width: 1.3),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(AppRadius.md),
           ),
           textStyle: const TextStyle(
             fontFamily: fontFamily,
             fontWeight: FontWeight.w600,
-            fontSize: 14,
+            fontSize: AppFontSize.callout,
           ),
         ),
       ),
@@ -190,7 +186,7 @@ class AppTheme {
           textStyle: const TextStyle(
             fontFamily: fontFamily,
             fontWeight: FontWeight.w600,
-            fontSize: 13,
+            fontSize: AppFontSize.footnote,
           ),
         ),
       ),
@@ -207,14 +203,14 @@ class AppTheme {
           if (states.contains(WidgetState.selected)) {
             return const TextStyle(
               fontFamily: fontFamily,
-              fontSize: 12,
+              fontSize: AppFontSize.caption,
               fontWeight: FontWeight.w700,
               color: AppColors.navyPrimary,
             );
           }
           return const TextStyle(
             fontFamily: fontFamily,
-            fontSize: 12,
+            fontSize: AppFontSize.caption,
             fontWeight: FontWeight.w500,
             color: AppColors.textSecondary,
           );
@@ -248,7 +244,7 @@ class AppTheme {
         secondary: AppColors.goldAccent,
         surface: AppColors.darkSurface,
         error: AppColors.darkCrimson,
-        onPrimary: Color(0xFF0F172A),
+        onPrimary: AppColors.textPrimary,
         onSurface: AppColors.darkTextPrimary,
       ),
       textTheme: textTheme,
@@ -264,7 +260,7 @@ class AppTheme {
         color: AppColors.darkSurface,
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           side: const BorderSide(color: AppColors.darkBorder, width: 1),
         ),
         margin: const EdgeInsets.symmetric(vertical: 6, horizontal: 0),
@@ -272,7 +268,7 @@ class AppTheme {
       dialogTheme: DialogThemeData(
         backgroundColor: AppColors.darkSurface,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           side: const BorderSide(color: AppColors.darkBorder),
         ),
       ),
@@ -282,7 +278,7 @@ class AppTheme {
       popupMenuTheme: PopupMenuThemeData(
         color: AppColors.darkSurface,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           side: const BorderSide(color: AppColors.darkBorder),
         ),
       ),
@@ -294,26 +290,26 @@ class AppTheme {
           vertical: 14,
         ),
         labelStyle: const TextStyle(color: AppColors.darkTextSecondary),
-        hintStyle: const TextStyle(color: AppColors.darkTextMuted, fontSize: 14),
+        hintStyle: const TextStyle(color: AppColors.darkTextMuted, fontSize: AppFontSize.callout),
         prefixIconColor: AppColors.darkTextSecondary,
         suffixIconColor: AppColors.darkTextSecondary,
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           borderSide: const BorderSide(color: AppColors.darkBorder),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           borderSide: const BorderSide(color: AppColors.darkBorder),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           borderSide: const BorderSide(
             color: AppColors.darkAccent,
             width: 1.8,
           ),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           borderSide: const BorderSide(color: AppColors.darkCrimson, width: 1.2),
         ),
       ),
@@ -324,12 +320,12 @@ class AppTheme {
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 13),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(AppRadius.md),
           ),
           textStyle: const TextStyle(
             fontFamily: fontFamily,
             fontWeight: FontWeight.w600,
-            fontSize: 14,
+            fontSize: AppFontSize.callout,
           ),
         ),
       ),
@@ -339,12 +335,12 @@ class AppTheme {
           side: const BorderSide(color: AppColors.darkBorderDarker, width: 1.3),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(AppRadius.md),
           ),
           textStyle: const TextStyle(
             fontFamily: fontFamily,
             fontWeight: FontWeight.w600,
-            fontSize: 14,
+            fontSize: AppFontSize.callout,
           ),
         ),
       ),
@@ -355,7 +351,7 @@ class AppTheme {
           textStyle: const TextStyle(
             fontFamily: fontFamily,
             fontWeight: FontWeight.w600,
-            fontSize: 13,
+            fontSize: AppFontSize.footnote,
           ),
         ),
       ),
@@ -395,14 +391,14 @@ class AppTheme {
           if (states.contains(WidgetState.selected)) {
             return const TextStyle(
               fontFamily: fontFamily,
-              fontSize: 12,
+              fontSize: AppFontSize.caption,
               fontWeight: FontWeight.w700,
               color: AppColors.darkAccent,
             );
           }
           return const TextStyle(
             fontFamily: fontFamily,
-            fontSize: 12,
+            fontSize: AppFontSize.caption,
             fontWeight: FontWeight.w500,
             color: AppColors.darkTextSecondary,
           );

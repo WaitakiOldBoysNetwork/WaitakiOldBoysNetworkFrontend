@@ -13,6 +13,7 @@ import '../../services/supabase_service.dart';
 import '../profile/profile_screen.dart';
 import 'widgets/directory_filter_picker.dart';
 import 'widgets/old_boy_card.dart';
+import '../../core/constants/app_tokens.dart';
 
 class DirectoryScreen extends StatefulWidget {
   final List<Widget>? appBarActions;
@@ -242,7 +243,7 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
       appBar: AppBar(
         title: const Text(
           'Old Boys Directory',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          style: TextStyle(fontSize: AppFontSize.headline, fontWeight: FontWeight.bold),
         ),
         actions: [
           IconButton(
@@ -275,7 +276,7 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                       child: Text(
                         'Connect with past pupils ("Old Boys") and current Waitaki Boys\' students.',
                         style: TextStyle(
-                          fontSize: 12.5,
+                          fontSize: AppFontSize.footnote,
                           color: AppColors.subtext(context),
                         ),
                       ),
@@ -323,7 +324,7 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                         if (_hasActiveFilters)
                           InkWell(
                             onTap: _clearFilters,
-                            borderRadius: BorderRadius.circular(16),
+                            borderRadius: BorderRadius.circular(AppRadius.lg),
                             child: Container(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 12,
@@ -332,7 +333,7 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                               decoration: BoxDecoration(
                                 color: AppColors.danger(context)
                                     .withValues(alpha: 0.1),
-                                borderRadius: BorderRadius.circular(16),
+                                borderRadius: BorderRadius.circular(AppRadius.lg),
                                 border: Border.all(
                                   color: AppColors.danger(context)
                                       .withValues(alpha: 0.4),
@@ -350,7 +351,7 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                                   Text(
                                     'Clear Filters',
                                     style: TextStyle(
-                                      fontSize: 12.5,
+                                      fontSize: AppFontSize.footnote,
                                       fontWeight: FontWeight.w700,
                                       color: AppColors.danger(context),
                                     ),
@@ -437,7 +438,7 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: AppColors.subtext(context),
-                  fontSize: 15,
+                  fontSize: AppFontSize.body,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -455,7 +456,7 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: AppColors.muted(context),
-                    fontSize: 13,
+                    fontSize: AppFontSize.footnote,
                   ),
                 ),
               ],
@@ -569,7 +570,7 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
     return Tooltip(
       message: 'Filter by Graduation Year',
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         onTap: () async {
           final result = await DirectoryNumericFilterDialog.showGradYearPicker(
             context,
@@ -596,7 +597,7 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
     return Tooltip(
       message: 'Filter by Age',
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         onTap: () async {
           final result = await DirectoryNumericFilterDialog.showAgePicker(
             context,
@@ -628,7 +629,7 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
         color: isActive
             ? AppColors.brand(context).withValues(alpha: 0.12)
             : AppColors.card(context),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(
           color: isActive ? AppColors.brand(context) : AppColors.line(context),
           width: isActive ? 1.5 : 1.0,
@@ -647,7 +648,7 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
           Text(
             label,
             style: TextStyle(
-              fontSize: 12.5,
+              fontSize: AppFontSize.footnote,
               fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
               color: isActive ? AppColors.brand(context) : AppColors.body(context),
             ),

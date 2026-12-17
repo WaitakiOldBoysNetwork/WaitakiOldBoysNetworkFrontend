@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../core/utils/responsive.dart';
+import '../../core/constants/app_tokens.dart';
 
 /// Screen displaying the Waitaki Old Boys Network Privacy Policy.
 class PrivacyPolicyScreen extends StatelessWidget {
@@ -25,7 +26,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
       appBar: AppBar(
         title: const Text(
           'Privacy Policy',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          style: TextStyle(fontSize: AppFontSize.headline, fontWeight: FontWeight.bold),
         ),
       ),
       body: Center(
@@ -38,7 +39,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
             ),
             child: Card(
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(AppRadius.lg),
                 side: BorderSide(color: AppColors.line(context)),
               ),
               child: Padding(
@@ -132,7 +133,7 @@ class TermsAndConditionsScreen extends StatelessWidget {
       appBar: AppBar(
         title: const Text(
           'Terms & Conditions',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          style: TextStyle(fontSize: AppFontSize.headline, fontWeight: FontWeight.bold),
         ),
       ),
       body: Center(
@@ -145,7 +146,7 @@ class TermsAndConditionsScreen extends StatelessWidget {
             ),
             child: Card(
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(AppRadius.lg),
                 side: BorderSide(color: AppColors.line(context)),
               ),
               child: Padding(
@@ -227,7 +228,7 @@ Widget _buildLegalHeader(
         height: 48,
         decoration: BoxDecoration(
           color: AppColors.navyPrimary,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppRadius.md),
         ),
         child: Icon(icon, color: AppColors.goldAccent, size: 26),
       ),
@@ -239,7 +240,7 @@ Widget _buildLegalHeader(
             Text(
               title,
               style: TextStyle(
-                fontSize: 22,
+                fontSize: AppFontSize.title2,
                 fontWeight: FontWeight.w800,
                 color: AppColors.heading(context),
                 letterSpacing: -0.4,
@@ -249,7 +250,7 @@ Widget _buildLegalHeader(
             Text(
               subtitle,
               style: TextStyle(
-                fontSize: 12.5,
+                fontSize: AppFontSize.footnote,
                 color: AppColors.subtext(context),
                 fontWeight: FontWeight.w500,
               ),
@@ -270,7 +271,7 @@ Widget _buildSection(BuildContext context, String heading, String body) {
         Text(
           heading,
           style: TextStyle(
-            fontSize: 15,
+            fontSize: AppFontSize.body,
             fontWeight: FontWeight.bold,
             color: AppColors.heading(context),
           ),
@@ -279,7 +280,7 @@ Widget _buildSection(BuildContext context, String heading, String body) {
         Text(
           body,
           style: TextStyle(
-            fontSize: 13.5,
+            fontSize: AppFontSize.callout,
             color: AppColors.subtext(context),
             height: 1.5,
           ),
@@ -313,7 +314,7 @@ class LegalLinksFooter extends StatelessWidget {
             'By using the Waitaki Old Boys Network, you agree to our:',
             textAlign: textAlign,
             style: TextStyle(
-              fontSize: 11.5,
+              fontSize: AppFontSize.caption,
               color: AppColors.muted(context),
             ),
           ),
@@ -328,13 +329,13 @@ class LegalLinksFooter extends StatelessWidget {
           children: [
             InkWell(
               onTap: () => TermsAndConditionsScreen.show(context),
-              borderRadius: BorderRadius.circular(4),
+              borderRadius: BorderRadius.circular(AppRadius.xs),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
                 child: Text(
                   'Terms & Conditions',
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: AppFontSize.caption,
                     fontWeight: FontWeight.w600,
                     color: AppColors.brandLink(context),
                     decoration: TextDecoration.underline,
@@ -344,17 +345,17 @@ class LegalLinksFooter extends StatelessWidget {
             ),
             Text(
               '•',
-              style: TextStyle(fontSize: 12, color: AppColors.muted(context)),
+              style: TextStyle(fontSize: AppFontSize.caption, color: AppColors.muted(context)),
             ),
             InkWell(
               onTap: () => PrivacyPolicyScreen.show(context),
-              borderRadius: BorderRadius.circular(4),
+              borderRadius: BorderRadius.circular(AppRadius.xs),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
                 child: Text(
                   'Privacy Policy',
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: AppFontSize.caption,
                     fontWeight: FontWeight.w600,
                     color: AppColors.brandLink(context),
                     decoration: TextDecoration.underline,

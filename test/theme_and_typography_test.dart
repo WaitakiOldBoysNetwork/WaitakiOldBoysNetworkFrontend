@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:waitaki_network/core/constants/app_colors.dart';
+import 'package:waitaki_network/core/constants/app_tokens.dart';
 import 'package:waitaki_network/core/theme/app_theme.dart';
 import 'package:waitaki_network/screens/home_navigation_screen.dart';
 import 'package:waitaki_network/services/theme_service.dart';
@@ -57,6 +58,26 @@ void main() {
       expect(AppTheme.darkTheme.colorScheme.primary, AppColors.darkAccent);
       expect(AppTheme.darkTheme.textTheme.bodyLarge?.fontFamily, 'Inter');
       expect(AppTheme.darkTheme.textTheme.headlineLarge?.fontFamily, 'Inter');
+    });
+
+    test('Text theme sizes sit on the type scale; larger text tracks tighter', () {
+      const scale = {
+        AppFontSize.caption2, AppFontSize.caption, AppFontSize.footnote,
+        AppFontSize.callout, AppFontSize.body, AppFontSize.headline,
+        AppFontSize.title3, AppFontSize.title2, AppFontSize.title1,
+      };
+      final t = AppTheme.lightTheme.textTheme;
+      final styles = [
+        t.headlineLarge, t.headlineMedium, t.headlineSmall, t.titleLarge,
+        t.titleMedium, t.titleSmall, t.bodyLarge, t.bodyMedium, t.bodySmall,
+        t.labelLarge, t.labelMedium, t.labelSmall,
+      ];
+      for (final s in styles) {
+        expect(scale, contains(s!.fontSize));
+      }
+      expect(t.headlineLarge!.letterSpacing!, lessThan(t.bodyLarge!.letterSpacing!));
+      expect(t.bodyLarge!.letterSpacing!, lessThan(t.labelSmall!.letterSpacing!));
+      expect(t.headlineLarge!.height!, lessThan(t.bodyLarge!.height!));
     });
   });
 

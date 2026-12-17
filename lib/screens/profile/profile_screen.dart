@@ -16,6 +16,7 @@ import '../../services/supabase_service.dart';
 import '../../services/theme_service.dart';
 import '../legal/legal_screens.dart';
 import 'edit_profile_screen.dart';
+import '../../core/constants/app_tokens.dart';
 
 class ProfileScreen extends StatefulWidget {
   final String? userId;
@@ -440,7 +441,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     showModalBottomSheet(
       context: context,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.lg)),
       ),
       builder: (ctx) => SafeArea(
         child: Wrap(
@@ -552,7 +553,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             : null,
         title: Text(
           isSelf ? 'My Profile' : (profile?.fullName ?? 'Old Boy Profile'),
-          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: AppFontSize.headline),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
@@ -580,7 +581,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 icon: const Icon(Icons.logout_rounded, size: 18),
                 label: const Text(
                   'Sign Out',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                  style: TextStyle(fontSize: AppFontSize.footnote, fontWeight: FontWeight.w600),
                 ),
               ),
             ),
@@ -589,7 +590,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 tooltip: 'More Options',
                 icon: const Icon(Icons.more_vert_rounded),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                   side: BorderSide(color: AppColors.line(context)),
                 ),
                 onSelected: (val) {
@@ -616,7 +617,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         Flexible(
                           child: Text(
                             'Text Size: ${ThemeService().textScaleLabel}',
-                            style: const TextStyle(fontSize: 13),
+                            style: const TextStyle(fontSize: AppFontSize.footnote),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
@@ -637,7 +638,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         const Flexible(
                           child: Text(
                             'Terms & Conditions',
-                            style: TextStyle(fontSize: 13),
+                            style: TextStyle(fontSize: AppFontSize.footnote),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
@@ -658,7 +659,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         const Flexible(
                           child: Text(
                             'Privacy Policy',
-                            style: TextStyle(fontSize: 13),
+                            style: TextStyle(fontSize: AppFontSize.footnote),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
@@ -770,7 +771,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     onTap: _isUploadingBanner
                                         ? null
                                         : _showBannerOptions,
-                                    borderRadius: BorderRadius.circular(20),
+                                    borderRadius: BorderRadius.circular(AppRadius.xl),
                                     child: Container(
                                       padding: const EdgeInsets.symmetric(
                                         horizontal: 12,
@@ -778,7 +779,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                       ),
                                       decoration: BoxDecoration(
                                         color: Colors.black.withValues(alpha: 0.55),
-                                        borderRadius: BorderRadius.circular(20),
+                                        borderRadius: BorderRadius.circular(AppRadius.xl),
                                         border: Border.all(
                                           color: Colors.white.withValues(
                                             alpha: 0.35,
@@ -812,7 +813,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                                 : 'Add Banner',
                                             style: const TextStyle(
                                               color: Colors.white,
-                                              fontSize: 12,
+                                              fontSize: AppFontSize.caption,
                                               fontWeight: FontWeight.w600,
                                             ),
                                           ),
@@ -874,7 +875,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                               ? Text(
                                                   profile?.initials ?? 'OB',
                                                   style: TextStyle(
-                                                    fontSize: isMobile ? 22 : 28,
+                                                    fontSize: isMobile ? AppFontSize.title2 : AppFontSize.title1,
                                                     fontWeight: FontWeight.bold,
                                                     color: AppColors.brand(context),
                                                   ),
@@ -941,7 +942,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                                                 style: TextStyle(
                                                                   color: Colors
                                                                       .white,
-                                                                  fontSize: 10.5,
+                                                                  fontSize: AppFontSize.caption2,
                                                                   fontWeight:
                                                                       FontWeight
                                                                           .w700,
@@ -1010,7 +1011,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                       Text(
                                         profile?.fullName ?? 'Old Boy',
                                         style: TextStyle(
-                                          fontSize: 22,
+                                          fontSize: AppFontSize.title2,
                                           fontWeight: FontWeight.w800,
                                           color: AppColors.heading(context),
                                         ),
@@ -1037,7 +1038,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                               profile?.gradYear,
                                             ),
                                             style: TextStyle(
-                                              fontSize: 12,
+                                              fontSize: AppFontSize.caption,
                                               fontWeight: FontWeight.w700,
                                               color: AppColors.isDark(context)
                                                   ? AppColors.goldAccent
@@ -1053,7 +1054,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     Text(
                                       profile.headline!,
                                       style: TextStyle(
-                                        fontSize: 14.5,
+                                        fontSize: AppFontSize.body,
                                         color: AppColors.subtext(context),
                                         height: 1.35,
                                       ),
@@ -1074,7 +1075,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                           child: Text(
                                             profile.city!,
                                             style: TextStyle(
-                                              fontSize: 13,
+                                              fontSize: AppFontSize.footnote,
                                               color: AppColors.muted(context),
                                             ),
                                             maxLines: 1,
@@ -1120,7 +1121,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   Text(
                                     'About',
                                     style: TextStyle(
-                                      fontSize: 16,
+                                      fontSize: AppFontSize.headline,
                                       fontWeight: FontWeight.bold,
                                       color: AppColors.heading(context),
                                     ),
@@ -1154,7 +1155,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   label: const Text(
                                     'Edit Bio',
                                     style: TextStyle(
-                                      fontSize: 12.5,
+                                      fontSize: AppFontSize.footnote,
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
@@ -1165,7 +1166,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           Text(
                             profile.bio!,
                             style: TextStyle(
-                              fontSize: 14.5,
+                              fontSize: AppFontSize.body,
                               color: AppColors.body(context),
                               height: 1.55,
                             ),
@@ -1192,7 +1193,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           if (updated == true) _loadProfile();
                         }
                       },
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
                       child: Padding(
                         padding: const EdgeInsets.all(18),
                         child: Row(
@@ -1219,7 +1220,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   Text(
                                     'Add a bio to your profile',
                                     style: TextStyle(
-                                      fontSize: 14.5,
+                                      fontSize: AppFontSize.body,
                                       fontWeight: FontWeight.bold,
                                       color: AppColors.heading(context),
                                     ),
@@ -1228,7 +1229,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   Text(
                                     'Share your story, memories from WBHS, or what you\'re up to today.',
                                     style: TextStyle(
-                                      fontSize: 12.5,
+                                      fontSize: AppFontSize.footnote,
                                       color: AppColors.muted(context),
                                     ),
                                   ),
@@ -1272,7 +1273,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               child: Text(
                                 'Waitaki Old Boys\' Association',
                                 style: TextStyle(
-                                  fontSize: 16,
+                                  fontSize: AppFontSize.headline,
                                   fontWeight: FontWeight.bold,
                                   color: AppColors.heading(context),
                                 ),
@@ -1285,7 +1286,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           'Waitaki Boys\' High School (Oamaru, New Zealand) was established in 1883. '
                           'As an Old Boy, you are connected to a worldwide fellowship of leaders, athletes, academics, and innovators.',
                           style: TextStyle(
-                            fontSize: 13.5,
+                            fontSize: AppFontSize.callout,
                             color: AppColors.subtext(context),
                             height: 1.45,
                           ),
@@ -1300,12 +1301,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             color: AppColors.brand(context).withValues(
                               alpha: 0.12,
                             ),
-                            borderRadius: BorderRadius.circular(8),
+                            borderRadius: BorderRadius.circular(AppRadius.sm),
                           ),
                           child: Text(
                             'Motto: Quanti Est Sapere ("How great it is to be wise")',
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: AppFontSize.caption,
                               fontWeight: FontWeight.bold,
                               color: AppColors.brand(context),
                             ),
@@ -1415,7 +1416,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             Text(
               'Profile Information',
               style: TextStyle(
-                fontSize: 16,
+                fontSize: AppFontSize.headline,
                 fontWeight: FontWeight.bold,
                 color: AppColors.heading(context),
               ),
@@ -1453,7 +1454,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     Text(
                       label,
                       style: TextStyle(
-                        fontSize: 11.5,
+                        fontSize: AppFontSize.caption,
                         fontWeight: FontWeight.w600,
                         color: AppColors.muted(context),
                       ),
@@ -1466,13 +1467,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ),
                         decoration: BoxDecoration(
                           color: AppColors.cardMuted(context),
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(AppRadius.md),
                           border: Border.all(color: AppColors.line(context)),
                         ),
                         child: Text(
                           visibilityTag,
                           style: TextStyle(
-                            fontSize: 10.5,
+                            fontSize: AppFontSize.caption2,
                             fontWeight: FontWeight.w600,
                             color: AppColors.subtext(context),
                           ),
@@ -1484,7 +1485,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 Text(
                   value,
                   style: TextStyle(
-                    fontSize: 14,
+                    fontSize: AppFontSize.callout,
                     fontWeight: FontWeight.w500,
                     color: AppColors.heading(context),
                   ),
@@ -1506,7 +1507,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
             color: AppColors.cardMuted(context),
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(AppRadius.sm),
             border: Border.all(color: AppColors.line(context)),
           ),
           child: Row(
@@ -1521,7 +1522,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               Text(
                 'Not yet joined',
                 style: TextStyle(
-                  fontSize: 13,
+                  fontSize: AppFontSize.footnote,
                   fontWeight: FontWeight.w600,
                   color: AppColors.subtext(context),
                 ),
@@ -1544,7 +1545,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
                 color: AppColors.success.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(AppRadius.sm),
                 border:
                     Border.all(color: AppColors.success.withValues(alpha: 0.4)),
               ),
@@ -1556,7 +1557,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   Text(
                     'Connected',
                     style: TextStyle(
-                      fontSize: 13,
+                      fontSize: AppFontSize.footnote,
                       fontWeight: FontWeight.bold,
                       color: AppColors.success,
                     ),
@@ -1628,7 +1629,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
                 color: AppColors.warning.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(AppRadius.sm),
                 border:
                     Border.all(color: AppColors.warning.withValues(alpha: 0.4)),
               ),
@@ -1644,7 +1645,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   Text(
                     'Request Sent',
                     style: TextStyle(
-                      fontSize: 13,
+                      fontSize: AppFontSize.footnote,
                       fontWeight: FontWeight.bold,
                       color: AppColors.warning,
                     ),
