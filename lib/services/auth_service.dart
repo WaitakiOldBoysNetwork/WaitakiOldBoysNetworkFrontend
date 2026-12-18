@@ -408,6 +408,11 @@ class AuthService {
     );
   }
 
+  /// Sets a new password for the signed-in user (used after a reset link).
+  Future<void> updatePassword(String newPassword) async {
+    await _client.auth.updateUser(UserAttributes(password: newPassword));
+  }
+
   Future<void> signOut() async {
     // Explicitly reset all in-memory profile and connection data so nothing bleeds across accounts
     ProfileService.invalidateCache();

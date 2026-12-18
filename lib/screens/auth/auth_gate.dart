@@ -10,6 +10,7 @@ import '../../services/supabase_service.dart';
 import '../home_navigation_screen.dart';
 import '../onboarding/onboarding_wizard_screen.dart';
 import 'auth_screen.dart';
+import 'set_new_password_screen.dart';
 
 class AuthGate extends StatefulWidget {
   const AuthGate({super.key});
@@ -26,6 +27,7 @@ class _AuthGateState extends State<AuthGate> {
   String? _currentUserId;
   bool _isLoading = true;
   bool _needsOnboarding = false;
+  bool _isPasswordRecovery = false;
 
   @override
   void initState() {
@@ -79,10 +81,16 @@ class _AuthGateState extends State<AuthGate> {
           _session = null;
           _currentUserId = null;
           _needsOnboarding = false;
+          _isPasswordRecovery = false;
           _isLoading = false;
         });
       }
       return;
+    }
+
+    // Reset link signed the user in: make them choose a new password first.
+    if (event == AuthChangeEvent.passwordRecovery && mounted) {
+      setState(() => _isPasswordRecovery = true);
     }
 
     // Only re-evaluate onboarding when user identity changes
@@ -208,6 +216,11 @@ class _AuthGateState extends State<AuthGate> {
     }
 
     if (_session != null) {
+      if (_isPasswordRecovery) {
+        return SetNewPasswordScreen(
+          onDone: () => setState(() => _isPasswordRecovery = false),
+        );
+      }
       if (_needsOnboarding) {
         return OnboardingWizardScreen(
           initialEmail: _session?.user.email,
