@@ -20,9 +20,6 @@ class Profile {
 
   bool get canShareEmail => shareEmailOnProfile ?? sharePhoneOnProfile;
   bool get canSharePhone => sharePhoneOnProfile;
-
-  /// True when the user has opted in to sharing their email or phone on their profile.
-  bool get shareContactInfo => canShareEmail || canSharePhone;
   final bool? isOnboarded;
   final int? onboardingStep;
   final String? openToHelping;

@@ -7,16 +7,13 @@ class AppColors {
   static const Color navyPrimary = Color(0xFF0F2547);
   static const Color navyDark = Color(0xFF0A1931);
   static const Color navyLight = Color(0xFF1E3A66);
-  static const Color navyMuted = Color(0xFF334E77);
 
   // WBHS Heritage Gold & Brass Accents
   static const Color goldAccent = Color(0xFFD4AF37);
   static const Color goldDark = Color(0xFFB88E1F);
-  static const Color goldLight = Color(0xFFF0DF87);
 
   // Crest Crimson Accent
   static const Color crimson = Color(0xFF8E1B24);
-  static const Color crimsonLight = Color(0xFFC0392B);
 
   // Neutrals / Light Theme
   static const Color background = Color(0xFFF4F6F9);
@@ -54,7 +51,6 @@ class AppColors {
 
   // Interactive
   static const Color likeActive = Color(0xFFEF4444);
-  static const Color likeInactive = Color(0xFF64748B);
 
   // Context-aware theme helpers
   static bool isDark(BuildContext context) =>

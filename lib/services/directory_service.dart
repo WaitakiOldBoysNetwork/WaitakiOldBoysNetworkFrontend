@@ -172,24 +172,6 @@ class DirectoryService {
     );
   }
 
-  /// Alias for backward compatibility
-  Future<List<Profile>> searchAlumni({
-    String? query,
-    int? gradYear,
-    String? house,
-    int? age,
-    String? city,
-    int limit = 60,
-  }) =>
-      searchOldBoys(
-        query: query,
-        gradYear: gradYear,
-        house: house,
-        age: age,
-        city: city,
-        limit: limit,
-      );
-
   Future<Map<String, Profile>> _fetchProfilesByIds(Iterable<String> ids) async {
     final uniqueIds = ids
         .map((id) => id.trim())

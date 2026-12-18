@@ -20,9 +20,6 @@ class SupabaseService {
   static String? get currentUserId =>
       isInitialized ? client.auth.currentUser?.id : null;
 
-  static bool get isAuthenticated =>
-      isInitialized ? (client.auth.currentSession != null) : false;
-
   static Future<void> initialize() async {
     if (SupabaseConfig.isConfigured) {
       await Supabase.initialize(

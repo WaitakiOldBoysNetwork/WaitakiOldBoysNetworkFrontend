@@ -1,7 +1,5 @@
 import 'package:flutter/widgets.dart';
 
-enum ScreenLayout { mobile, tablet, desktop }
-
 /// Centralized responsive breakpoints for Waitaki Old Boys' Network.
 ///
 /// - Mobile (`< 680px`): bottom navigation bar, mobile app bar, full-screen dialogs,
@@ -30,11 +28,4 @@ class Responsive {
 
   static bool isDesktop(BuildContext context) =>
       isDesktopWidth(widthOf(context));
-
-  static ScreenLayout layoutOf(BuildContext context) {
-    final w = widthOf(context);
-    if (isMobileWidth(w)) return ScreenLayout.mobile;
-    if (isTabletWidth(w)) return ScreenLayout.tablet;
-    return ScreenLayout.desktop;
-  }
 }
