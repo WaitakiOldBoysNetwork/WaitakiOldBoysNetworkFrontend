@@ -61,7 +61,7 @@ void main() {
     });
 
     test('Text theme sizes sit on the type scale; larger text tracks tighter', () {
-      const scale = {
+      final scale = {
         AppFontSize.caption2, AppFontSize.caption, AppFontSize.footnote,
         AppFontSize.callout, AppFontSize.body, AppFontSize.headline,
         AppFontSize.title3, AppFontSize.title2, AppFontSize.title1,

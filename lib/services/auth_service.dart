@@ -28,11 +28,6 @@ class AccountStatusResult {
 class AuthService {
   SupabaseClient get _client => SupabaseService.client;
 
-  Stream<AuthState> get authStateChanges =>
-      SupabaseService.isInitialized
-          ? _client.auth.onAuthStateChange
-          : const Stream.empty();
-
   User? get currentUser =>
       SupabaseService.isInitialized ? _client.auth.currentUser : null;
 
@@ -134,12 +129,6 @@ class AuthService {
             : 'Could not check your account right now. Please try again.',
       );
     }
-  }
-
-  /// Checks whether an email address or phone number exists in the database.
-  Future<bool> checkEmailExists(String identifier) async {
-    final status = await checkAccountAndOnboardingStatus(identifier);
-    return status.hasAccount;
   }
 
   /// Checks if a user has completed onboarding (without requiring graduation year).

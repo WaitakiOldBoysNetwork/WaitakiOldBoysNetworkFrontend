@@ -5,7 +5,6 @@ import 'package:waitaki_network/models/connection.dart';
 import 'package:waitaki_network/models/post.dart';
 import 'package:waitaki_network/models/profile.dart';
 import 'package:waitaki_network/screens/directory/directory_screen.dart';
-import 'package:waitaki_network/screens/feed/create_post_screen.dart';
 import 'package:waitaki_network/screens/feed/feed_screen.dart';
 import 'package:waitaki_network/screens/feed/widgets/comments_sheet.dart';
 import 'package:waitaki_network/screens/feed/widgets/create_post_dialog.dart';
@@ -257,7 +256,7 @@ void main() {
       expect(find.text('Add a caption for your photo...'), findsOneWidget);
     });
 
-    testWidgets('CreatePostScreen shows inline error on empty publish and confirms discard on Close', (tester) async {
+    testWidgets('Full-screen composer shows inline error on empty publish and confirms discard on Close', (tester) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() {
@@ -266,7 +265,7 @@ void main() {
       });
 
       await tester.pumpWidget(
-        _wrapForTest(const CreatePostScreen(), size: const Size(390, 844)),
+        _wrapForTest(const CreatePostDialog(fullScreen: true), size: const Size(390, 844)),
       );
       await tester.pumpAndSettle();
 

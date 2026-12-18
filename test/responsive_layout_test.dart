@@ -6,7 +6,7 @@ import 'package:waitaki_network/models/connection.dart';
 import 'package:waitaki_network/models/profile.dart';
 import 'package:waitaki_network/screens/auth/auth_screen.dart';
 import 'package:waitaki_network/screens/directory/widgets/old_boy_card.dart';
-import 'package:waitaki_network/screens/feed/create_post_screen.dart';
+import 'package:waitaki_network/screens/feed/widgets/create_post_dialog.dart';
 import 'package:waitaki_network/screens/home_navigation_screen.dart';
 import 'package:waitaki_network/screens/profile/edit_profile_screen.dart';
 import 'package:waitaki_network/screens/profile/profile_screen.dart';
@@ -285,7 +285,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('CreatePostScreen renders cleanly on 390x844 mobile',
+    testWidgets('Full-screen composer renders cleanly on 390x844 mobile',
         (tester) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1.0;
@@ -293,7 +293,7 @@ void main() {
 
       await tester.pumpWidget(
         const MaterialApp(
-          home: CreatePostScreen(),
+          home: CreatePostDialog(fullScreen: true),
         ),
       );
       await tester.pump();
